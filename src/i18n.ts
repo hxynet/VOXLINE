@@ -371,7 +371,6 @@ const CONTENT: Record<string, string> = {
   "关于": "About",
   "更新": "Updates",
   "检查更新": "Check updates",
-  "定制版已停用更新检查": "Updates disabled in this build",
   "通用设置": "General",
   "随 Windows 启动": "Start with Windows",
   "登录后后台运行": "Run in background",

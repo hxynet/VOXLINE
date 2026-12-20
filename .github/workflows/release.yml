@@ -1,0 +1,69 @@
+name: Release
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.1
+
+      # frida-sys uses bindgen when compiling the HID tap helper.
+      - name: Install libclang for frida-sys
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location --target "$env:RUNNER_TEMP\libclang-pkg" libclang
+          $libclang = "$env:RUNNER_TEMP\libclang-pkg\clang\native"
+          if (-not (Test-Path -LiteralPath (Join-Path $libclang "libclang.dll"))) {
+            throw "libclang.dll was not installed"
+          }
+          "LIBCLANG_PATH=$libclang" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build native sidecars
+        run: npm run sidecars
+
+      - name: Build installer and publish release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "VOXLINE v__VERSION__"
+          releaseBody: |
+            **English**
+            - The Device page now checks GitHub Releases, verifies the updater signature, downloads the installer, and installs the update.
+            - Releases are built and published by GitHub Actions.
+
+            **中文**
+            - 设备页现在会从 GitHub Releases 检查新版本，校验更新签名后下载并安装。
+            - 新版本由 GitHub Actions 自动构建和发布。
+
+            Windows 10/11 (64-bit) · NSIS installer · MIT License
+          releaseDraft: true
+          prerelease: false
+          releaseCommitish: ${{ github.sha }}
+          updaterJsonPreferNsis: true
+          args: --config src-tauri/tauri.release.conf.json

@@ -14,7 +14,7 @@ focused pull requests are welcome.
 ## Development setup
 
 VOXLINE currently targets 64-bit Windows. You need Node.js 20 or newer, Rust
-1.77 or newer with the MSVC toolchain, and a recent WebView2 runtime.
+1.94 or newer with the MSVC toolchain, and a recent WebView2 runtime.
 
 ```powershell
 npm ci

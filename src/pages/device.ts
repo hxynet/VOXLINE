@@ -11,6 +11,12 @@ import {
   type DeviceSelection,
 } from "../lib/voice-service";
 import { L, translateText } from "../i18n";
+import {
+  activateUpdateAction,
+  ensureUpdaterVersion,
+  getUpdateState,
+  subscribeUpdates,
+} from "../lib/updater";
 
 /** 设备页：布局与 VOXLINE 原版一致（当前设备 / 三张状态卡 / 通用设置 / 软件协助）。 */
 const ICON_IME = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>`;
@@ -95,13 +101,14 @@ export function mountDevice(host: HTMLElement): () => void {
           <div class="dv-card-title">按键侦听</div>
           <div class="dv-card-note">连接遥控器，接收按键和语音</div>
         </div>
-        <div class="dv-card">
+        <div class="dv-card dv-update-card" id="dv-update-card">
           <div class="dv-card-head">
             <span class="dv-card-icon" aria-hidden="true">${ICON_INFO}</span>
-            <button class="dv-card-action" disabled>检查更新</button>
+            <button class="dv-card-action" id="dv-update-action">${L("检查更新", "Check updates")}</button>
           </div>
           <div class="dv-card-title">更新</div>
-          <div class="dv-card-note">定制版已停用更新检查</div>
+          <div class="dv-card-note" id="dv-update-note">${L("从 GitHub 获取更新", "Get updates from GitHub")}</div>
+          <div class="dv-update-progress" id="dv-update-progress" hidden><span id="dv-update-bar"></span></div>
         </div>
       </section>
 
@@ -970,7 +977,107 @@ export function mountDevice(host: HTMLElement): () => void {
     })();
   });
 
-  return watchVoiceStatus(updateVoice);
+  const updateAction = host.querySelector<HTMLButtonElement>("#dv-update-action")!;
+  const updateNote = host.querySelector<HTMLDivElement>("#dv-update-note")!;
+  const updateProgress = host.querySelector<HTMLDivElement>("#dv-update-progress")!;
+  const updateBar = host.querySelector<HTMLSpanElement>("#dv-update-bar")!;
+
+  function renderUpdateCard(): void {
+    const current = getUpdateState();
+    const version = current.currentVersion;
+    let action = L("检查更新", "Check updates");
+    let note = version
+      ? L(`当前 v${version} · 从 GitHub 获取更新`, `Current v${version} · Updates from GitHub`)
+      : L("从 GitHub 获取更新", "Get updates from GitHub");
+    let disabled = false;
+    let showProgress = false;
+    let progress = "0%";
+    let indeterminate = false;
+    switch (current.phase) {
+      case "checking":
+        action = L("检查中…", "Checking…");
+        note = L("正在检查 GitHub 上的更新…", "Checking GitHub for updates…");
+        disabled = true;
+        showProgress = true;
+        indeterminate = true;
+        break;
+      case "up-to-date": {
+        action = L("重新检查", "Check again");
+        const latest = current.currentVersion ?? current.latestVersion;
+        note = latest
+          ? L(`已是最新版本 v${latest}`, `You're on the latest version (v${latest})`)
+          : L("已是最新版本", "You're on the latest version");
+        break;
+      }
+      case "available":
+        action = L("下载并安装", "Download & install");
+        note = version && current.latestVersion
+          ? L(`发现新版本 v${current.latestVersion}（当前 v${version}）`, `Version v${current.latestVersion} is available (current v${version})`)
+          : current.latestVersion
+            ? L(`发现新版本 v${current.latestVersion}`, `Version v${current.latestVersion} is available`)
+            : L("发现新版本", "An update is available");
+        break;
+      case "downloading": {
+        action = L("下载中…", "Downloading…");
+        disabled = true;
+        showProgress = true;
+        const prefix = current.latestVersion
+          ? L(`正在下载 v${current.latestVersion}…`, `Downloading v${current.latestVersion}…`)
+          : L("正在下载更新…", "Downloading update…");
+        if (current.totalBytes && current.totalBytes > 0) {
+          const percent = Math.max(0, Math.min(100, Math.round((current.downloadedBytes * 100) / current.totalBytes)));
+          progress = `${percent}%`;
+          note = `${prefix} ${percent}%`;
+        } else if (current.downloadedBytes > 0) {
+          indeterminate = true;
+          note = `${prefix} ${(current.downloadedBytes / 1048576).toFixed(1)} MB`;
+        } else {
+          indeterminate = true;
+          note = prefix;
+        }
+        break;
+      }
+      case "installing":
+        action = L("正在安装…", "Installing…");
+        note = L("下载完成，正在安装并重启…", "Download complete. Installing and restarting…");
+        disabled = true;
+        showProgress = true;
+        progress = "100%";
+        break;
+      case "error":
+        if (current.failedAction === "install") {
+          action = L("重试下载", "Retry download");
+          note = L(`下载或安装失败：${current.error ?? ""}`, `Download or install failed: ${current.error ?? ""}`);
+        } else {
+          action = L("重试检查", "Retry check");
+          note = L(`检查更新失败：${current.error ?? ""}`, `Update check failed: ${current.error ?? ""}`);
+        }
+        break;
+      default:
+        break;
+    }
+    updateAction.textContent = action;
+    updateAction.disabled = disabled;
+    updateAction.setAttribute("aria-busy", String(disabled));
+    updateNote.textContent = note;
+    updateNote.title = current.phase === "available" && current.notes ? current.notes : "";
+    updateProgress.hidden = !showProgress;
+    updateProgress.classList.toggle("indeterminate", indeterminate);
+    updateBar.style.width = progress;
+  }
+
+  const stopUpdates = subscribeUpdates(renderUpdateCard);
+  renderUpdateCard();
+  void ensureUpdaterVersion();
+  updateAction.addEventListener("click", () => {
+    void activateUpdateAction();
+  });
+
+  const stopVoice = watchVoiceStatus(updateVoice);
+  return () => {
+    stopUpdates();
+    stopVoice();
+  };
 }
 
 function switchMarkup(key: string, checked: boolean): string {

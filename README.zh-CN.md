@@ -8,7 +8,7 @@
 
 遥控器上的每个按键都可以设置成快捷键、文本、启动应用、点击界面元素、语音输入或运行脚本，可以全局生效，也可以按应用单独配置。语音键可以驱动输入法自带的语音输入，也可以用离线模型本地转文字并直接打到前台窗口。脚本页带断点调试、控件探针和 UI 树查看器，用来做界面自动化。
 
-VOXLINE 是一个早期项目（`v0.1.0`），当前面向 64 位 Windows 10/11。本仓库提供源码及从源码构建所需的说明。
+VOXLINE 是一个早期项目（`v0.2.0`），当前面向 64 位 Windows 10/11。本仓库提供源码及从源码构建所需的说明。
 
 ## 系统要求
 
@@ -34,6 +34,7 @@ VOXLINE 是一个早期项目（`v0.1.0`），当前面向 64 位 Windows 10/11�
 - **脚本**：TypeScript，带断点调试、控件探针和 UI 树。
 - **自定义遥控器**：导入图片、摆热点、录制每个按键的信号。
 - **备份**：设置、按键、应用方案、遥控器图片与热点、脚本打成一个压缩包。
+- **更新**：在设备页检查 GitHub Releases，确认后下载并安装经过签名的更新。
 
 ## 从源码构建
 
@@ -41,7 +42,7 @@ VOXLINE 是一个早期项目（`v0.1.0`），当前面向 64 位 Windows 10/11�
 
 - Windows 10 / 11（64 位），已安装 WebView2 Runtime
 - Node.js 20 或更高版本及 npm
-- Rust 1.77 或更高版本，使用 MSVC 工具链
+- Rust 1.94 或更高版本，使用 MSVC 工具链
 - Visual Studio Build Tools，安装 **使用 C++ 的桌面开发** 工作负载（MSVC 和 Windows SDK）
 - 构建 `voxline-tap-helper` 需要 LLVM/libclang（`frida-sys` 的 bindgen 依赖）。如果程序没有自动找到 libclang，请设置 `LIBCLANG_PATH`；示例见 [HID tap 说明](tools/hidtap/README.md)。
 
@@ -64,6 +65,14 @@ npm run tauri dev
 ```
 
 离线识别模型 SenseVoice-Small（约 240 MB）不会随源码或安装包分发，可在应用的语音页按需下载。
+
+## 更新
+
+设备页的 **更新** 卡片通过更新清单 `https://github.com/hxynet/VOXLINE/releases/latest/download/latest.json` 检查最新发布的 GitHub Release。卡片会显示当前版本，由你决定何时点击 **下载并安装**。Tauri 更新器通过 HTTPS 下载 NSIS 安装包，用内嵌在应用中的公钥校验 minisign 签名，再按当前用户安装。卡片会显示下载进度，安装完成后面向新版本重启。
+
+VOXLINE `0.1.0` 没有内置更新器，因此使用该版本的用户需要手动安装一次 `0.2.0`；从 `0.2.0` 起即可使用应用内自动更新。
+
+发布文件由 GitHub Actions 构建。维护者在推送版本标签前请先阅读 [RELEASING.md](RELEASING.md)。
 
 ## 数据
 

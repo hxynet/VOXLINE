@@ -649,6 +649,7 @@ pub fn run() {
     crate::platform::suppress_hard_error_dialogs();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // 托盘最早建出来：加载期间先转圈，等前端首屏就绪再换正常图标。
             install_tray(app)?;

@@ -1,9 +1,9 @@
 [package]
 name = "voxline"
-version = "0.1.0"
+version = "0.2.0"
 description = "VOXLINE：把蓝牙遥控器映射成按键和语音输入"
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.94"
 license = "MIT"
 default-run = "voxline"
 
@@ -76,6 +76,8 @@ windows-sys = { version = "0.59", features = [
 [target.'cfg(windows)'.dependencies]
 # 脚本引擎：QuickJS 直接编进 exe，不依赖用户安装 Node。
 rquickjs = { version = "0.9", features = ["full"] }
+# 自动更新：校验 minisign 签名，从 GitHub Releases 下载并启动 NSIS 更新包。
+tauri-plugin-updater = "2.14.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"

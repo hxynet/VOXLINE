@@ -44,6 +44,15 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 New-Item -ItemType Directory -Force -Path $binaries | Out-Null
 Push-Location $root
 try {
+    # The overlay helper links the main crate, whose Tauri build script reads
+    # frontendDist. Make sure a clean checkout has a frontend build first.
+    if (-not (Test-Path -LiteralPath (Join-Path $root "dist\index.html") -PathType Leaf)) {
+        & npm.cmd run build
+        if ($LASTEXITCODE -ne 0) {
+            throw "npm run build failed with exit code $LASTEXITCODE"
+        }
+    }
+
     # Offline speech recognition sidecar.
     Invoke-Cargo @("build", "--release", "--manifest-path", "asr-sidecar\Cargo.toml")
     Copy-Sidecar -Source "asr-sidecar\target\release\voxline-asr.exe" -Name "voxline-asr-$TargetTriple.exe"

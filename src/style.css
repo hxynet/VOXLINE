@@ -2935,6 +2935,40 @@ body.simulator-window #app {
   color: var(--text-secondary);
 }
 
+.dv-update-card .dv-card-note {
+  min-height: 34px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dv-update-progress {
+  position: relative;
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--inset);
+}
+
+.dv-update-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+
+.dv-update-progress.indeterminate span {
+  width: 35% !important;
+  animation: dv-update-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes dv-update-slide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(300%); }
+}
+
 .dv-section {
   margin-top: 1px;
   font-size: 12px;

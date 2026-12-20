@@ -10,6 +10,7 @@ import { mountImeDialog } from "./pages/ime-dialog";
 import { refreshStandby } from "./lib/voice-service";
 import { L, lang, setLang, t, watchLocalize } from "./i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { executeAction, type RawAction } from "./lib/executor";
 import { listen } from "@tauri-apps/api/event";
@@ -400,8 +401,7 @@ function afterShell(): void {
   mountImeDialog(document.body);
 
   // 版本号写进侧栏底部。
-  void import("@tauri-apps/api/app")
-    .then(({ getVersion }) => getVersion())
+  void getVersion()
     .then((version) => {
       const el = document.querySelector("#app-version");
       if (el) el.textContent = `v${version}`;

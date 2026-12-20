@@ -8,7 +8,7 @@ Turn a Bluetooth remote into a keyboard, a mouse and a voice input device for Wi
 
 Every button on the remote can be mapped to a shortcut, a piece of text, launching an app, clicking a UI element, voice input or running a script — globally or per application. The voice key drives your IME's voice input, or transcribes locally with an offline model and types straight into the foreground window. A script page with a debugger and a UI control probe covers the automation side.
 
-VOXLINE is an early-stage project (`v0.1.0`) focused on 64-bit Windows 10/11. This repository contains the source code and the instructions needed to build it.
+VOXLINE is an early-stage project (`v0.2.0`) focused on 64-bit Windows 10/11. This repository contains the source code and the instructions needed to build it.
 
 ## Requirements
 
@@ -34,6 +34,7 @@ The screenshots are numbered: each image carries red markers, and the table unde
 - **Scripts**: TypeScript with a breakpoint debugger, a control probe and a UI tree viewer.
 - **Custom remotes**: import an image, place hotspots, record the signal of each button.
 - **Backup**: settings, keys, profiles, remote images and hotspots, and scripts in one zip.
+- **Updates**: check GitHub Releases from the Device page, then download and install a signed update after confirmation.
 
 ## Build from source
 
@@ -41,7 +42,7 @@ The screenshots are numbered: each image carries red markers, and the table unde
 
 - Windows 10 / 11 (64-bit) with the WebView2 Runtime
 - Node.js 20 or newer with npm
-- Rust 1.77 or newer with the MSVC toolchain
+- Rust 1.94 or newer with the MSVC toolchain
 - Visual Studio Build Tools with the **Desktop development with C++** workload (MSVC and the Windows SDK)
 - LLVM/libclang for `voxline-tap-helper` (used by `frida-sys` bindgen). If libclang is not found automatically, set `LIBCLANG_PATH`; see the [HID tap notes](tools/hidtap/README.md) for an example.
 
@@ -64,6 +65,14 @@ npm run tauri dev
 ```
 
 The offline SenseVoice-Small model (about 240 MB) is not bundled with the source or the installer. It can be downloaded on demand from the Voice page in the app.
+
+## Updates
+
+The **Updates** card on the Device page checks the latest published GitHub Release using the update manifest at `https://github.com/hxynet/VOXLINE/releases/latest/download/latest.json`. It shows the current version and lets you choose when to **Download & install**. The Tauri updater downloads the NSIS package over HTTPS, verifies its minisign signature against the public key embedded in the app, and installs it for the current user. Progress is shown on the card, and the app restarts into the new version when installation finishes.
+
+VOXLINE `0.1.0` did not include an updater, so users of that build need to install `0.2.0` once manually. Updates can be installed automatically from `0.2.0` onward.
+
+Release artifacts are built by GitHub Actions. Maintainers should follow [RELEASING.md](RELEASING.md) before publishing a tag.
 
 ## Data
 

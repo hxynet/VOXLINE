@@ -6,10 +6,12 @@ VOXLINE turns a Bluetooth remote into a keyboard, a mouse and a voice input devi
 
 This page gets you installed, paired and pressing keys in about ten minutes. For the page-by-page reference, see [Usage](usage.md).
 
+The screenshots were taken on v0.1.0; the update card is active from v0.2.0 onward and shows the running version.
+
 ## 1. Install and launch
 
 - **Requirements**: Windows 10 / 11 (64-bit) and a Bluetooth adapter.
-- **Installer**: `VOXLINE_0.1.0_x64-setup.exe`. It installs for the current user and does not need administrator rights.
+- **Installer**: `VOXLINE_0.2.0_x64-setup.exe` from [GitHub Releases](https://github.com/hxynet/VOXLINE/releases). It installs for the current user and does not need administrator rights.
 - **Launch**: open VOXLINE from the Start menu. The window is a fixed 880×720 with a custom title bar (drag the empty part of the title bar to move the window).
 - **Tray icon**: VOXLINE stays in the tray. While it is loading, the tray icon cycles through `(` → `((` → `((>` → `((>.` and switches back to the normal icon once the UI and the voice link are ready. Left-click opens the window; the right-click menu has **Open settings** and **Quit completely**.
 - **Data folder**: `%LOCALAPPDATA%\VOXLINE`. Settings, key bindings, app profiles, remote images and hotspots, scripts and the offline model live here. **The uninstaller does not delete it.**
@@ -33,7 +35,7 @@ The navigation is on the left, the current page on the right. Theme, language an
 | ① | Navigation | Device / Keys / Voice / Scripts / Devices |
 | ② | Theme | 12 colour schemes (6 light, 6 dark); opens the theme menu |
 | ③ | Language | Switches between Chinese and English immediately |
-| ④ | Version | v0.1.0 |
+| ④ | Version | v0.2.0 |
 | ⑤ | Minimize | Minimizes the window |
 | ⑥ | Close | With "Hide to tray" on, the window goes to the tray instead of quitting; keys and voice keep running in the background, so closing the window does not stop them |
 | ⑦ | Remote image | What the current device looks like |
@@ -45,7 +47,7 @@ The navigation is on the left, the current page on the right. Theme, language an
 | ⑬ | Select device | Opens the device picker |
 | ⑭ | Input method card | Shows whether the local model or the IME is in use; **Configure** opens the input method settings |
 | ⑮ | Key listening card | Starts / stops receiving keys and voice from the remote. It is the master switch: stopping turns off every service (remote connection, key interception, HidHide hiding), and the state is saved |
-| ⑯ | Updates card | Update checks are disabled in this build |
+| ⑯ | Updates card | Checks GitHub Releases for a newer signed build; **Download & install** downloads it, verifies its signature, installs it and restarts the app. Version 0.1.0 did not include this feature |
 
 Scrolling down the Device page shows general settings, key shielding and assistance:
 

@@ -29,8 +29,8 @@ notes below call out the main components and license considerations.
 The frontend also bundles or depends on `@casual-simulation/error-stack-parser`
 (MIT), `monaco-editor` (MIT), `sucrase` (MIT), `@jridgewell/trace-mapping`
 (MIT), `@tauri-apps/api` and `@tauri-apps/cli` (Apache-2.0 OR MIT),
-`@tauri-apps/plugin-dialog` (MIT OR Apache-2.0), TypeScript (Apache-2.0),
-and Vite (MIT).
+`@tauri-apps/plugin-dialog` and `@tauri-apps/plugin-updater`
+(MIT OR Apache-2.0), TypeScript (Apache-2.0), and Vite (MIT).
 
 ## Native sidecars and Rust crates
 
@@ -41,10 +41,10 @@ and Vite (MIT).
   Project: <https://github.com/frida/frida-core>.
   Used by `voxline-tap-helper` for HID filtering.
 
-Rust dependencies include Tauri, `btleplug`, `cpal`, `image`, `zip`,
-`rquickjs`, `windows`, `windows-sys`, Tokio, and others. Their copyright and
-license texts are available from the respective crates and from the SPDX
-identifiers in their package metadata.
+Rust dependencies include Tauri, `tauri-plugin-updater`, `reqwest`, `rustls`,
+`btleplug`, `cpal`, `image`, `zip`, `rquickjs`, `windows`, `windows-sys`,
+Tokio, and others. Their copyright and license texts are available from the
+respective crates and from the SPDX identifiers in their package metadata.
 
 ## Model data and external tools
 
