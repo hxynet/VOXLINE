@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "VOXLINE：把蓝牙遥控器映射成按键和语音输入"
 edition = "2021"
 rust-version = "1.77"
-license = "AGPL-3.0-only"
+license = "MIT"
 default-run = "voxline"
 
 [features]

@@ -75,7 +75,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the devel
 
 ## License
 
-VOXLINE is released under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`).
-Copyright (C) 2026 hxynet.
+VOXLINE is released under the [MIT License](LICENSE).
+Copyright (c) 2026 hxynet.
 
-The frontend bundles `@casual-simulation/js-interpreter`, which is `AGPL-3.0-only`; the project therefore uses the same license. If you redistribute a build, comply with the AGPL, including its corresponding-source requirements. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the main third-party components and their licenses.
+Third-party components remain under their own licenses. In particular, the in-page script debugger pins the Apache-2.0 release `@casual-simulation/js-interpreter@3.2.18`. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the main components and their licenses.

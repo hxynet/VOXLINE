@@ -1,31 +1,45 @@
 # Third-party notices
 
-VOXLINE is licensed under `AGPL-3.0-only`. It builds on third-party software
-whose licenses remain in effect. The lockfiles (`package-lock.json` and the
-`Cargo.lock` files) are the authoritative list of exact versions; the notes
-below call out the main components and special obligations.
+VOXLINE is licensed under the [MIT License](LICENSE). It builds on third-party
+software whose licenses remain in effect. The lockfiles (`package-lock.json`
+and the `Cargo.lock` files) are the authoritative list of exact versions; the
+notes below call out the main components and license considerations.
 
-## Notably licensed components
+## Script debugger components
 
-- **@casual-simulation/js-interpreter 4.0.0** — `AGPL-3.0-only`.
-  Copyright (c) 2019–2025 Casual Simulation, Inc.
+- **@casual-simulation/js-interpreter 3.2.18** — Apache License 2.0.
+  Copyright (c) Casual Simulation, Inc.
   Project: <https://github.com/casual-simulation/casualos>.
-  It powers the in-page script debugger and is the reason VOXLINE uses
-  `AGPL-3.0-only`.
+  It provides the sandboxed `Interpreter` wrapper used by the in-page script
+  debugger.
+
+  VOXLINE pins this dependency to exactly `3.2.18`. Later releases starting
+  with `3.4.0` are published under `AGPL-3.0-only`, so upgrades must not cross
+  that licensing boundary without replacing the component or obtaining
+  compatible terms. A copy of the Apache 2.0 license text is included at
+  [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt).
+
+- **@casual-simulation/engine262** — MIT License.
+  Project: <https://github.com/engine262/engine262>.
+  It is the ECMAScript runtime beneath the interpreter and supplies execution
+  contexts and generator yields used by breakpoints and stepping.
+
+## Other frontend components
+
+The frontend also bundles or depends on `@casual-simulation/error-stack-parser`
+(MIT), `monaco-editor` (MIT), `sucrase` (MIT), `@jridgewell/trace-mapping`
+(MIT), `@tauri-apps/api` and `@tauri-apps/cli` (Apache-2.0 OR MIT),
+`@tauri-apps/plugin-dialog` (MIT OR Apache-2.0), TypeScript (Apache-2.0),
+and Vite (MIT).
+
+## Native sidecars and Rust crates
+
 - **sherpa-onnx** — Apache License 2.0.
   Project: <https://github.com/k2-fsa/sherpa-onnx>.
   Used by the offline speech-recognition sidecar `voxline-asr`.
 - **Frida / frida-core** — wxWindows Library Licence 3.1.
   Project: <https://github.com/frida/frida-core>.
   Used by `voxline-tap-helper` for HID filtering.
-
-## Other components
-
-The frontend also bundles or depends on
-`@casual-simulation/engine262` (MIT), `monaco-editor` (MIT),
-`sucrase` (MIT), `@tauri-apps/api` and `@tauri-apps/cli`
-(Apache-2.0 OR MIT), `@tauri-apps/plugin-dialog` (MIT OR Apache-2.0),
-TypeScript (Apache-2.0), and Vite (MIT).
 
 Rust dependencies include Tauri, `btleplug`, `cpal`, `image`, `zip`,
 `rquickjs`, `windows`, `windows-sys`, Tokio, and others. Their copyright and

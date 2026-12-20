@@ -45,5 +45,5 @@ describe the manual checks you ran and the remote/keyboard hardware involved.
   text changes.
 - Do not commit build output, bundled executables, downloaded speech models,
   `%LOCALAPPDATA%\\VOXLINE` data, or generated documentation previews.
-- By submitting a contribution, you agree to license it under
-  `AGPL-3.0-only`, the same license as the project.
+- By submitting a contribution, you agree to license it under the project's
+  [MIT License](LICENSE).

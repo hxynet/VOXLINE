@@ -75,7 +75,7 @@ npm run tauri dev
 
 ## 许可证
 
-VOXLINE 依据 [GNU Affero 通用公共许可证第 3 版（仅此版本）](LICENSE)发布，即 `AGPL-3.0-only`。
-Copyright (C) 2026 hxynet。
+VOXLINE 依据 [MIT 许可证](LICENSE)发布。
+Copyright (c) 2026 hxynet。
 
-前端打包了 `@casual-simulation/js-interpreter`（`AGPL-3.0-only`），因此项目采用相同的许可证。如果你再分发构建产物，请遵守 AGPL 的各项义务，包括提供对应源码的要求。主要第三方组件及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+第三方组件仍遵循各自许可证。其中，页面内脚本调试器固定使用 Apache-2.0 许可的 `@casual-simulation/js-interpreter@3.2.18`。主要组件及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

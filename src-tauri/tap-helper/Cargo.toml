@@ -2,7 +2,7 @@
 name = "voxline-tap-helper"
 version = "0.1.0"
 edition = "2021"
-license = "AGPL-3.0-only"
+license = "MIT"
 description = "VOXLINE 的按键过滤控制端：找 UMDF 宿主、注入 agent、转发事件"
 
 [[bin]]

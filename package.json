@@ -2,7 +2,7 @@
   "name": "voxline",
   "private": true,
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@casual-simulation/engine262": "^0.0.1-4de2170374e22761996e46eb1362f4496ee57f8f",
-    "@casual-simulation/js-interpreter": "^4.0.0",
+    "@casual-simulation/js-interpreter": "3.2.18",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@tauri-apps/api": "^2.1.1",
     "@tauri-apps/plugin-dialog": "^2.8.4",
