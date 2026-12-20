@@ -45,6 +45,7 @@ jobs:
         run: npm run sidecars
 
       - name: Build installer and publish release
+        id: tauri_release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,3 +68,35 @@ jobs:
           releaseCommitish: ${{ github.sha }}
           updaterJsonPreferNsis: true
           args: --config src-tauri/tauri.release.conf.json
+
+      # tauri-action points latest.json at api.github.com/repos/.../releases/assets/<id>.
+      # Replace those with GitHub's normal release-download URLs so update downloads
+      # do not depend on the anonymous GitHub API rate limit.
+      - name: Use direct download URL in updater manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $tag = "v$version"
+          $dir = Join-Path $env:RUNNER_TEMP "updater-manifest"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $manifestPath = Join-Path $dir "latest.json"
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern latest.json --dir $dir
+          if ($LASTEXITCODE -ne 0) { throw "Could not download latest.json" }
+          $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/VOXLINE_${version}_x64-setup.exe"
+          foreach ($key in @("windows-x86_64", "windows-x86_64-nsis")) {
+            $entry = $manifest.platforms.PSObject.Properties[$key]
+            if ($entry) {
+              $entry.Value.url = $url
+              Write-Host "Set $key URL to $url"
+            }
+          }
+          if ($manifest.platforms.'windows-x86_64'.url -ne $url) {
+            throw "windows-x86_64 entry missing from latest.json"
+          }
+          $json = $manifest | ConvertTo-Json -Depth 10
+          [IO.File]::WriteAllText($manifestPath, $json, [Text.UTF8Encoding]::new($false))
+          gh release upload $tag $manifestPath --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not replace latest.json" }
