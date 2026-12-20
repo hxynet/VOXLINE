@@ -2640,16 +2640,49 @@ pub(crate) fn hid_usage_to_vk(usage: u16) -> Option<u16> {
         0x80 => 0xAF,
         0x81 => 0xAE,
         0x6F => 0xB3,
+        // RC003 的返回键虽然落在键盘页 usage 0xF1，Windows 实际给出浏览器返回。
+        0xF1 => 0xA6,
         // 消费者控制页（0x0C）：音量、播放这类系统会直接处理的键。
-        0xE2 => 0xA8,
+        0xE2 => 0xAD,
         0xE9 => 0xAF,
         0xEA => 0xAE,
+        0x224 => 0xA6,
+        0x223 => 0xAC,
         0xCD => 0xB3,
         0xB5 => 0xB0,
         0xB6 => 0xB1,
         0xB7 => 0xB2,
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod signal_mapping_tests {
+    use super::{hid_usage_to_vk, is_system_record_vk};
+
+    #[test]
+    fn remote_back_and_volume_translations_are_mapped_both_ways() {
+        // RC003 Back / Volume Up / Volume Down raw usages ↔ Windows VKs.
+        assert_eq!(hid_usage_to_vk(0x00f1), Some(0xa6));
+        assert_eq!(hid_usage_to_vk(0x0080), Some(0xaf));
+        assert_eq!(hid_usage_to_vk(0x0081), Some(0xae));
+        // Consumer controls: Mute, Volume and AC Back.
+        assert_eq!(hid_usage_to_vk(0x00e2), Some(0xad));
+        assert_eq!(hid_usage_to_vk(0x00e9), Some(0xaf));
+        assert_eq!(hid_usage_to_vk(0x00ea), Some(0xae));
+        assert_eq!(hid_usage_to_vk(0x0224), Some(0xa6));
+        assert_eq!(hid_usage_to_vk(0x0041), None);
+    }
+
+    #[test]
+    fn hook_observer_covers_back_and_media_keys_only() {
+        for vk in [0x08, 0xa6, 0xad, 0xae, 0xaf, 0xb3] {
+            assert!(is_system_record_vk(vk), "0x{vk:02x} should be observed");
+        }
+        for vk in [0x41, 0x09, 0xa5, 0xb4] {
+            assert!(!is_system_record_vk(vk), "0x{vk:02x} should not be observed");
+        }
+    }
 }
 
 /// 选择器里可以选的 HID 设备（经典蓝牙键盘类遥控器不在 BLE 配对列表里）。
@@ -3503,34 +3536,56 @@ pub(crate) fn configure_key_dispatch(app: &tauri::AppHandle, address: u64, name:
 // 录制期间轮询 GetAsyncKeyState 就能拿到第一个按下的 VK 值。
 
 static WATCH_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// 录制信号时挂上的低层键盘钩子观察者：媒体键（音量 +/- 等）轮询不到，从钩子里补。
+/// 录制信号时挂上的低层键盘钩子观察者：系统媒体键、浏览器返回键轮询不到，从钩子里补。
 static SIGNAL_OBSERVER: std::sync::Mutex<Option<tauri::AppHandle>> = std::sync::Mutex::new(None);
+/// 钩子观察者已经上报按下的虚拟键：用来过滤自动重复，并把对应的抬起也送给录制。
+static SIGNAL_OBSERVER_VK: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
 
-/// 低层键盘钩子每条按键都会调：录制中按下系统媒体键时发一次 `kd-signal`。
+/// 低层键盘钩子每条按键都会调：录制中补报系统媒体键与浏览器返回键的完整按下/抬起。
+/// `kd-signal` 保留给旧录制流程；统一录制还需要 raw 通道的抬起边沿才能及时结算。
 pub(crate) fn observe_signal_key(vk: u16, down: bool) {
-    if !down || !(0xAD..=0xB3).contains(&vk) {
+    if !is_system_record_vk(vk) {
         return;
     }
-    let Ok(mut slot) = SIGNAL_OBSERVER.lock() else {
+    let app = SIGNAL_OBSERVER
+        .lock()
+        .ok()
+        .and_then(|slot| slot.as_ref().cloned());
+    let Some(app) = app else {
         return;
     };
-    let watching = slot.is_some();
-    crate::voice_diagnostics::voice_trace!(
-        "hook_media_key",
-        serde_json::json!({ "vk": vk, "watching": watching })
-    );
-    let Some(app) = slot.take() else {
-        return;
-    };
-    WATCH_RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
+    use std::sync::atomic::Ordering;
     use tauri::Emitter;
-    let _ = app.emit("kd-signal", vk as u32);
+    if down {
+        // WM_KEYDOWN repeats while held; only the first edge is a new press.
+        if SIGNAL_OBSERVER_VK.swap(vk, Ordering::SeqCst) == vk {
+            return;
+        }
+        WATCH_RUNNING.store(false, Ordering::SeqCst);
+        crate::voice_diagnostics::voice_trace!(
+            "hook_media_key",
+            serde_json::json!({ "vk": vk, "watching": true })
+        );
+        let _ = app.emit("kd-signal", vk as u32);
+    } else if SIGNAL_OBSERVER_VK.swap(0, Ordering::SeqCst) != vk {
+        return;
+    }
+    let _ = app.emit(
+        "kd-signal-raw",
+        serde_json::json!({ "vk": vk, "down": down, "source": "hook" }),
+    );
+}
+
+/// 轮询/原始输入拿不到的系统按键：媒体控制、浏览器返回，以及部分遥控器的返回 VK。
+fn is_system_record_vk(vk: u16) -> bool {
+    vk == 0x08 || (0xA6..=0xB3).contains(&vk)
 }
 
 fn clear_signal_observer() {
     if let Ok(mut slot) = SIGNAL_OBSERVER.lock() {
         *slot = None;
     }
+    SIGNAL_OBSERVER_VK.store(0, std::sync::atomic::Ordering::SeqCst);
 }
 
 /// 开始录制信号：轮询到第一个按键就通过 `kd-signal` 事件推给前端并自动停止。
@@ -3545,6 +3600,7 @@ pub(crate) fn kd_start_signal_watch(app: tauri::AppHandle) -> Result<(), String>
     if let Ok(mut slot) = SIGNAL_OBSERVER.lock() {
         *slot = Some(app.clone());
     }
+    SIGNAL_OBSERVER_VK.store(0, Ordering::SeqCst);
     std::thread::spawn(move || {
         use tauri::Emitter;
         use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
@@ -3573,7 +3629,6 @@ pub(crate) fn kd_start_signal_watch(app: tauri::AppHandle) -> Result<(), String>
             }
             std::thread::sleep(std::time::Duration::from_millis(12));
         }
-        clear_signal_observer();
     });
     Ok(())
 }

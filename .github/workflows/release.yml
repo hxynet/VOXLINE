@@ -55,14 +55,18 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
-            - Adds downloadable base presets for the Xiaomi Bluetooth Remote 2 Pro (RC003) and Google Chromecast Remote, including layouts and global key mappings only.
-            - Adds hover/focus `?` help with import steps and GitHub download links to Config backup on the Device page and to the Devices page.
-            - Keeps signed in-app updates from GitHub Releases; release builds are produced by GitHub Actions.
+            - Device deletion now waits for the native confirmation dialog; Cancel leaves the device and its recordings untouched.
+            - Voice-key recording now accepts an ATVV voice event even when no audio-frame counter is available, stores the button as a voice key, and keeps its global binding attached.
+            - Restores Back, Volume Up/Down and Mute recording through complete hook press/release edges and corrects their HID-to-virtual-key mappings.
+            - Adds a required startup check: with neither a working IME shortcut nor an installed local model, VOXLINE first shows a prompt explaining how to install and configure an input method or download the local model. The dialog cannot be dismissed until at least one option is complete.
+            - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
-            - 新增小米蓝牙遥控器 2 Pro（RC003）和 Google Chromecast 遥控器的基础配置预设，可下载后通过「恢复…」导入；只包含遥控器布局和全局按键。
-            - 在设备页的「配置备份」旁和设备列表标题旁新增 `?` 帮助图标，鼠标悬停或键盘聚焦会显示导入步骤和 GitHub 下载链接。
-            - 保留从 GitHub Releases 检查、下载并校验签名的应用内更新；新版本由 GitHub Actions 自动构建和发布。
+            - 删除设备现在会等待原生确认框的结果；点「取消」不会删除设备及其录制信息。
+            - 录制语音键时，即使暂时没有计到音频帧，只要收到 ATVV 语音事件也会识别为语音键；同时保留它的全局绑定。
+            - 恢复返回键、音量加减键和静音键的系统钩子录制，成对上报按下与抬起，并修正它们从 HID 到系统虚拟键的映射。
+            - 新增启动必配检查：既没有可用的输入法语音快捷键，也没有安装本地模型时，应用会先弹出提示框，说明如何安装并配置输入法，或如何下载本地模型；至少完成一种之前无法关闭。
+            - 保留基础配置预设下载、`?` 导入帮助以及从 GitHub Releases 校验并安装的签名更新。
 
             Windows 10/11 (64-bit) · NSIS installer · MIT License
           releaseDraft: true

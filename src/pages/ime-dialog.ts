@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { L } from "../i18n";
+import { voiceInputReadiness } from "../lib/voice-input-config";
 
 /**
  * 「输入法设置」模态对话框。
@@ -68,6 +69,11 @@ export function mountImeDialog(host: HTMLElement): void {
           <span class="ime-title">输入法设置</span>
           <button type="button" class="ime-x" id="ime-close" title="关闭">×</button>
         </div>
+        <div class="ime-required" id="ime-required" hidden>
+          <div class="ime-required-title">先完成语音输入配置</div>
+          <div class="ime-required-text">还没有可用的输入法或本地模型。请设置输入法的语音快捷键，或下载并启用本地模型。完成配置后才能开始使用。</div>
+          <div class="ime-required-error" id="ime-required-error" hidden>尚未完成配置，请先设置语音输入快捷键，或安装并启用本地模型。</div>
+        </div>
 
         <div class="ime-rows">
           <div class="ime-row" id="ime-source-row">
@@ -78,6 +84,13 @@ export function mountImeDialog(host: HTMLElement): void {
             </div>
           </div>
           <div class="ime-hint" id="ime-source-hint">本地模型直接输入文字，不再使用输入法。</div>
+          <div class="ime-model" id="ime-model-row" hidden>
+            <div class="ime-model-copy">
+              <div class="ime-label" id="ime-model-label">离线识别模型</div>
+              <div class="ime-hint" id="ime-model-state">尚未安装（约 240 MB）</div>
+            </div>
+            <button type="button" class="btn primary ime-model-install" id="ime-model-install">下载并使用</button>
+          </div>
           <div id="ime-ime-panel">
           <div class="ime-row">
             <div class="ime-label" id="ime-mode-label">输入法切换方式</div>
@@ -137,6 +150,42 @@ export function mountImeDialog(host: HTMLElement): void {
           <button type="button" class="btn primary" id="ime-done">确认</button>
         </div>
       </div>
+      <div class="ime-onboarding-panel" id="ime-onboarding-panel" role="alertdialog" aria-modal="true" aria-labelledby="ime-onboarding-title" hidden>
+        <div class="ime-onboarding-kicker">${L("VOXLINE · 语音输入初始化", "VOXLINE · Voice input setup")}</div>
+        <div class="ime-onboarding-title" id="ime-onboarding-title">${L("请先安装输入法，或安装本地模型", "Install an input method or the local model first")}</div>
+        <div class="ime-onboarding-lead">${L("没有检测到可用的输入法语音快捷键，也没有安装本地模型。语音键必须通过其中一种方式输入文字，请至少完成下面一项：", "No working input-method voice shortcut was found, and the local model is not installed. The voice key needs one of these backends to type text, so please complete at least one option below:")}</div>
+
+        <section class="ime-choice">
+          <div class="ime-choice-head">
+            <span class="ime-choice-num">${L("方式一", "Option 1")}</span>
+            <strong>${L("安装并配置输入法", "Install and set up an input method")}</strong>
+            <span class="ime-choice-tag">${L("无需下载", "No download")}</span>
+          </div>
+          <ol class="ime-choice-steps">
+            <li>${L("电脑上还没有中文输入法：打开 Windows「设置 → 时间和语言 → 语言和区域」，添加语言或输入法（例如微软拼音、搜狗输入法、微信输入法）并完成安装；已安装的输入法可在任务栏输入指示器确认。", "No Chinese input method yet? Open Windows Settings → Time & language → Language & region, add a language or input method (for example Microsoft Pinyin, Sogou or WeChat Input), and finish its installer. Check the taskbar input indicator for one that is already installed.")}</li>
+            <li>${L("已有输入法：点下面的「去配置输入法」。在「语音输入快捷键」旁点键盘图标，按下该输入法开始语音的快捷键（微信输入法常见 Ctrl+Win；具体快捷键可在输入法的设置或帮助中查看）。如果还需要先切换输入法，可以再设置「切换输入法快捷键」。", "Already have one? Click Configure input method below. Next to Voice input shortcut, click the keyboard icon and press the shortcut that starts the input method's own voice input (WeChat Input commonly uses Ctrl+Win; check the input method's settings or help for its shortcut). If it also needs switching first, set Switching shortcut too.")}</li>
+            <li>${L("设置好后点「开始使用」。", "Click Start using when the shortcuts are set.")}</li>
+          </ol>
+        </section>
+
+        <section class="ime-choice">
+          <div class="ime-choice-head">
+            <span class="ime-choice-num">${L("方式二", "Option 2")}</span>
+            <strong>${L("安装本地模型", "Install the local model")}</strong>
+            <span class="ime-choice-tag">${L("约 240 MB", "About 240 MB")}</span>
+          </div>
+          <ol class="ime-choice-steps">
+            <li>${L("点下面的「下载并安装本地模型」。电脑需要联网，下载期间请保持应用打开。", "Click Download and install local model below. You need an internet connection; keep the app open while it downloads.")}</li>
+            <li>${L("应用会自动下载 SenseVoice-Small 离线识别模型并启用，不需要再配置输入法快捷键。", "VOXLINE downloads and enables the SenseVoice-Small offline recognition model automatically. No input-method shortcuts are needed.")}</li>
+          </ol>
+        </section>
+
+        <div class="ime-onboarding-note">${L("必须至少完成以上一种方式，才能开始使用语音输入。", "Complete at least one option above to start using voice input.")}</div>
+        <div class="ime-onboarding-actions">
+          <button type="button" class="btn" id="ime-onboarding-use-ime">${L("去配置输入法", "Configure input method")}</button>
+          <button type="button" class="btn primary" id="ime-onboarding-install-local">${L("下载并安装本地模型", "Download and install local model")}</button>
+        </div>
+      </div>
     </div>`,
   );
 
@@ -161,11 +210,25 @@ export function mountImeDialog(host: HTMLElement): void {
   const popover = host.querySelector<HTMLDivElement>("#hk-popover")!;
   const nameRow = host.querySelector<HTMLDivElement>("#ime-name-row")!;
   const nameInput = host.querySelector<HTMLInputElement>("#ime-custom-name")!;
+  const closeButton = host.querySelector<HTMLButtonElement>("#ime-close")!;
+  const doneButton = host.querySelector<HTMLButtonElement>("#ime-done")!;
+  const requiredBox = host.querySelector<HTMLDivElement>("#ime-required")!;
+  const requiredErrorBox = host.querySelector<HTMLDivElement>("#ime-required-error")!;
+  const modelRow = host.querySelector<HTMLDivElement>("#ime-model-row")!;
+  const modelState = host.querySelector<HTMLDivElement>("#ime-model-state")!;
+  const modelInstall = host.querySelector<HTMLButtonElement>("#ime-model-install")!;
+  const mainPanel = dialog.querySelector<HTMLDivElement>(".ime-panel")!;
+  const onboardingPanel = dialog.querySelector<HTMLDivElement>("#ime-onboarding-panel")!;
+  const onboardingUseIme = dialog.querySelector<HTMLButtonElement>("#ime-onboarding-use-ime")!;
+  const onboardingInstallLocal = dialog.querySelector<HTMLButtonElement>("#ime-onboarding-install-local")!;
 
   let imes: ImeEntry[] = [];
   let padTarget: PadTarget = "ime";
   let padMods: string[] = [];
   let padKey = "";
+  let required = false;
+  let requiredErrorShown = false;
+  let onboardingPrompt = false;
 
   /** 对话框是常驻 DOM 的，静态文案要自己按当前语言刷新一遍。 */
   const applyStatic = (): void => {
@@ -214,9 +277,26 @@ export function mountImeDialog(host: HTMLElement): void {
         button.dataset.hold === "1"
           ? L("长按（按住说话）", "Hold to talk")
           : L("点击（按一下开始、再点一下结束）", "Tap (click to start, click again to end)");
-    const done = dialog.querySelector<HTMLElement>("#ime-done");
-    if (done)
-      done.textContent = L("确认", "OK");
+    const requiredTitle = dialog.querySelector<HTMLElement>(".ime-required-title");
+    if (requiredTitle)
+      requiredTitle.textContent = L("先完成语音输入配置", "Set up voice input first");
+    const requiredText = dialog.querySelector<HTMLElement>(".ime-required-text");
+    if (requiredText)
+      requiredText.textContent = L(
+        "还没有可用的输入法或本地模型。请设置输入法的语音快捷键，或下载并启用本地模型。完成配置后才能开始使用。",
+        "No input method or local model is ready yet. Set a voice shortcut for your input method, or download and enable the local model. You must finish setup before using VOXLINE.",
+      );
+    requiredErrorBox.textContent = L(
+      "尚未完成配置，请先设置语音输入快捷键，或安装并启用本地模型。",
+      "Setup is still incomplete. Set a voice shortcut or install and enable the local model first.",
+    );
+    doneButton.textContent = required ? L("开始使用", "Start using") : L("确认", "OK");
+    const modelLabel = dialog.querySelector<HTMLElement>("#ime-model-label");
+    if (modelLabel)
+      modelLabel.textContent = L("离线识别模型", "Offline model");
+    modelInstall.textContent = asrInstalled
+      ? L("已安装", "Installed")
+      : asrError ? L("重试下载", "Retry download") : L("下载并使用", "Download & use");
     imeInput.placeholder = L("点右侧按钮选择组合键", "Click the icon to pick keys");
     voiceInput.placeholder = L("留空 = 不发送", "Empty = send nothing");
     for (const button of dialog.querySelectorAll<HTMLElement>("[data-clear]"))
@@ -232,73 +312,134 @@ export function mountImeDialog(host: HTMLElement): void {
   };
 
   let asrInstalled = false;
+  let asrInstalling = false;
+  let asrProgress = 0;
+  let asrError = "";
+  let asrVoiceDefault: boolean | undefined;
+  let selectedSource: "ime" | "local" = "ime";
+  let sourceInitialized = false;
+  let asrPoll: number | undefined;
+  let pendingSave: Promise<void> = Promise.resolve();
 
   const applyInputSource = (source: string): void => {
-    const local = source === "local" && asrInstalled;
+    const local = source === "local";
     for (const button of sourceSeg.querySelectorAll<HTMLButtonElement>("button[data-source]"))
       button.classList.toggle("on", button.dataset.source === (local ? "local" : "ime"));
     imePanel.hidden = local;
-    if (!asrInstalled) {
-      sourceHint.hidden = false;
-      sourceHint.textContent = L(
-        "尚未安装本地模型。请到「语音」页安装离线识别模型后，再在这里开启“使用本地模型”。",
-        "The local model is not installed. Install it on the Voice page first.",
-      );
-    } else if (local) {
-      sourceHint.hidden = false;
-      sourceHint.textContent = L(
-        "本地模型直接输入文字，不再使用输入法。",
-        "The local model types text directly; the input method is not used.",
-      );
-    } else {
+    modelRow.hidden = !local;
+    if (!local) {
       sourceHint.hidden = true;
       sourceHint.textContent = "";
+      return;
+    }
+    sourceHint.hidden = false;
+    if (asrInstalling) {
+      modelInstall.hidden = true;
+      modelState.textContent = L(`正在下载… ${asrProgress}%`, `Downloading… ${asrProgress}%`);
+      sourceHint.textContent = L(
+        "正在下载离线识别模型，完成后会自动启用本地模型。下载期间请不要关闭窗口。",
+        "Downloading the offline model. It will be enabled automatically; keep this window open while it downloads.",
+      );
+    } else if (asrInstalled) {
+      modelInstall.hidden = true;
+      modelState.textContent = L("已安装，可以使用", "Installed and ready");
+      sourceHint.textContent = asrVoiceDefault === false
+        ? L(
+            "语音键当前是「自定义事件」，本地模型只接管「默认行为」，所以现在不会生效。请先把语音键恢复为默认行为。",
+            "The voice key uses custom events; the local model only applies to the default behavior. Restore the voice key to its default behavior first.",
+          )
+        : L(
+            "本地模型直接输入文字，不再使用输入法。",
+            "The local model types text directly; the input method is not used.",
+          );
+    } else if (asrError) {
+      modelInstall.hidden = false;
+      modelState.textContent = L("尚未安装（约 240 MB）", "Not installed (about 240 MB)");
+      sourceHint.textContent = L(
+        `本地模型下载失败：${asrError}。请点击右侧按钮重试。`,
+        `Local model download failed: ${asrError}. Use the button on the right to retry.`,
+      );
+    } else {
+      modelInstall.hidden = false;
+      modelState.textContent = L("尚未安装（约 240 MB）", "Not installed (about 240 MB)");
+      sourceHint.textContent = L(
+        "还没安装本地模型。点击「下载并使用」，下载完成后会自动启用，不需要再配置输入法快捷键。",
+        "The local model is not installed. Click Download & use; it will be enabled automatically when ready, with no input-method shortcut needed.",
+      );
     }
   };
 
   const refreshSourceStatus = (): void => {
-    void invoke<{ installed: boolean; input_source: string; voice_default?: boolean }>("kd_asr_install_status")
+    void invoke<{
+      installed: boolean;
+      installing?: boolean;
+      progress?: number;
+      error?: string;
+      input_source: string;
+      voice_default?: boolean;
+    }>("kd_asr_install_status")
       .then((status) => {
         asrInstalled = status.installed;
-        const localButton = sourceSeg.querySelector<HTMLButtonElement>('button[data-source="local"]');
-        if (localButton) {
-          localButton.disabled = !asrInstalled;
-          localButton.classList.toggle("disabled", !asrInstalled);
+        asrInstalling = status.installing === true;
+        asrProgress = Number(status.progress ?? 0);
+        asrError = status.error ?? "";
+        asrVoiceDefault = status.voice_default;
+        if (!sourceInitialized) {
+          selectedSource = status.input_source === "local" ? "local" : "ime";
+          sourceInitialized = true;
         }
-        applyInputSource(asrInstalled && status.input_source === "local" ? "local" : "ime");
-        if (asrInstalled && status.input_source === "local" && status.voice_default === false) {
-          sourceHint.hidden = false;
-          sourceHint.textContent = L(
-            "语音键当前是「自定义事件」，本地模型只接管「默认行为」，所以现在不会生效。",
-            "The voice key uses custom events; the local model only applies to the default behavior.",
-          );
-        }
+        applyInputSource(selectedSource);
+        window.clearTimeout(asrPoll);
+        if (asrInstalling)
+          asrPoll = window.setTimeout(() => void refreshSourceStatus(), 1000);
       })
       .catch(() => undefined);
   };
-  refreshSourceStatus();
 
-  sourceSeg.addEventListener("click", (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-source]");
-    if (!button)
-      return;
-    const source = button.dataset.source === "local" ? "local" : "ime";
-    if (source === "local" && !asrInstalled)
-      return;
-    applyInputSource(source);
-    save({ input_source: source });
-  });
-
-  const save = (patch: Record<string, unknown>): void => {
-    void invoke("kd_save_app_settings", { patch })
+  const save = (patch: Record<string, unknown>): Promise<void> => {
+    pendingSave = pendingSave
+      .then(() => invoke("kd_save_app_settings", { patch }))
       .then(() => notifyOutside())
       .catch(() => undefined);
+    return pendingSave;
   };
 
   /** 外面（设备页卡片）要按设置刷新标题。 */
   const notifyOutside = (): void => {
     window.dispatchEvent(new CustomEvent("ime-settings-changed"));
   };
+
+  sourceSeg.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-source]");
+    if (!button)
+      return;
+    const source = button.dataset.source === "local" ? "local" : "ime";
+    selectedSource = source;
+    sourceInitialized = true;
+    applyInputSource(source);
+    void save({ input_source: source });
+  });
+
+  const startLocalModelInstall = (): void => {
+    if (asrInstalling)
+      return;
+    selectedSource = "local";
+    sourceInitialized = true;
+    asrError = "";
+    applyInputSource("local");
+    void (async () => {
+      await save({ input_source: "local" });
+      try {
+        await invoke("kd_asr_install");
+        refreshSourceStatus();
+      } catch (error) {
+        asrInstalling = false;
+        asrError = String(error);
+        applyInputSource("local");
+      }
+    })();
+  };
+  modelInstall.addEventListener("click", startLocalModelInstall);
 
   /** 显示形态：修饰键小写、字母大写（ctrl+alt+L） */
   const display = (tokens: string[]): string =>
@@ -414,6 +555,9 @@ export function mountImeDialog(host: HTMLElement): void {
     imeInput.value = display(parse(String(settings.voice_hotkey ?? "")));
     voiceInput.value = display(parse(String(settings.voice_input_hotkey ?? "")));
     setHold(settings.voice_input_hold === false ? false : true);
+    selectedSource = settings.input_source === "local" ? "local" : "ime";
+    sourceInitialized = true;
+    applyInputSource(selectedSource);
     const rawMode = String(settings.ime_mode ?? "hotkey");
     setMode(rawMode === "profile" ? "profile" : rawMode === "none" ? "none" : "hotkey");
     void refreshCurrent();
@@ -586,23 +730,115 @@ export function mountImeDialog(host: HTMLElement): void {
       closePad();
   });
 
-  const close = (): void => {
+  const isVoiceInputConfiguredNow = async (): Promise<boolean> => {
+    try {
+      const [settings, status] = await Promise.all([
+        invoke<Record<string, unknown>>("kd_get_app_settings"),
+        invoke<{ installed?: boolean; input_source?: string }>("kd_asr_install_status"),
+      ]);
+      const readiness = voiceInputReadiness(settings, status);
+      if (!readiness.preferredSource)
+        return false;
+      // At least one backend is configured. If the saved source points at the
+      // other, unavailable one, switch to the ready backend automatically.
+      const current = status.input_source
+        ?? (typeof settings.input_source === "string" ? settings.input_source : "ime");
+      if (current !== readiness.preferredSource) {
+        await save({ input_source: readiness.preferredSource });
+        refreshSourceStatus();
+      }
+      return true;
+    } catch {
+      // 读不到配置时宁可继续要求设置，不能让未配置的状态被放行。
+      return false;
+    }
+  };
+
+  const syncRequiredUi = (): void => {
+    mainPanel.hidden = onboardingPrompt;
+    onboardingPanel.hidden = !onboardingPrompt;
+    requiredBox.hidden = !required;
+    requiredErrorBox.hidden = !required || !requiredErrorShown;
+    closeButton.hidden = required;
+    dialog.classList.toggle("is-required", required);
+    doneButton.textContent = required ? L("开始使用", "Start using") : L("确认", "OK");
+  };
+
+  const openSettings = (forceRequired: boolean): void => {
+    required = forceRequired;
+    requiredErrorShown = false;
+    onboardingPrompt = false;
+    sourceInitialized = false;
+    closePad();
+    applyStatic();
+    syncRequiredUi();
+    refreshSourceStatus();
+    dialog.classList.add("open");
+    void load();
+  };
+
+  const showRequiredPrompt = (): void => {
+    required = true;
+    requiredErrorShown = false;
+    onboardingPrompt = true;
+    closePad();
+    syncRequiredUi();
+    dialog.classList.add("open");
+  };
+
+  const close = async (): Promise<void> => {
+    // 首次提示必须先选择一种安装/配置方式，不能直接关闭。
+    if (onboardingPrompt)
+      return;
+    if (required) {
+      // 等待刚选的快捷键/输入方式落盘，再按后端的真实状态判断。
+      await pendingSave;
+      if (!(await isVoiceInputConfiguredNow())) {
+        requiredErrorShown = true;
+        applyStatic();
+        syncRequiredUi();
+        refreshSourceStatus();
+        return;
+      }
+      required = false;
+      requiredErrorShown = false;
+      syncRequiredUi();
+    }
     closePad();
     dialog.classList.remove("open");
   };
-  host.querySelector("#ime-close")?.addEventListener("click", close);
-  host.querySelector("#ime-done")?.addEventListener("click", close);
+  closeButton.addEventListener("click", () => {
+    if (!required)
+      void close();
+  });
+  doneButton.addEventListener("click", () => void close());
+  onboardingUseIme.addEventListener("click", () => {
+    void (async () => {
+      await save({ input_source: "ime" });
+      openSettings(true);
+    })();
+  });
+  onboardingInstallLocal.addEventListener("click", () => {
+    void (async () => {
+      await save({ input_source: "local" });
+      openSettings(true);
+      startLocalModelInstall();
+    })();
+  });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog)
-      close();
+      void close();
   });
 
   host.addEventListener("click", (event) => {
-    if ((event.target as HTMLElement).closest("[data-open-ime]")) {
-      applyStatic();
-      refreshSourceStatus();
-      dialog.classList.add("open");
-      void load();
-    }
+    if ((event.target as HTMLElement).closest("[data-open-ime]") && !required)
+      openSettings(false);
   });
+
+  // 每次进程启动（本对话框首次挂载）检查一次：既没有可用的输入法快捷键，
+  // 也没有安装本地模型时，先弹出安装/配置说明；完成一种之前不能进入应用。
+  void (async () => {
+    if (!(await isVoiceInputConfiguredNow()))
+      showRequiredPrompt();
+  })();
 }

@@ -432,17 +432,48 @@ fn release_held_keys() {
 
 /// 语音键的「按下 / 弹起」动作：语音键不走 HID 派发，由语音链路在开始/结束时调用。
 /// 从磁盘直接读语音键的动作：不依赖内存配置，保存后立即生效。
+/// 旧数据用 mic；新录制的 ATVV 语音键派生为 atvv，带 HID usage 的语音键派生为
+/// hid-xxxx。以设备档案里标成 voice 的按钮键名为准，同时兼容两个历史键名。
+fn voice_binding_keys(device_id: &str) -> Vec<String> {
+    let mut keys = vec!["mic".to_string(), "atvv".to_string()];
+    for device in crate::commands::load_custom_devices() {
+        if device.get("id").and_then(Value::as_str) != Some(device_id) {
+            continue;
+        }
+        let Some(buttons) = device.get("buttons").and_then(Value::as_array) else {
+            break;
+        };
+        for button in buttons {
+            if button.get("role").and_then(Value::as_str) != Some("voice") {
+                continue;
+            }
+            let Some(key) = button.get("key").and_then(Value::as_str) else {
+                continue;
+            };
+            if !key.is_empty() && !keys.iter().any(|known| known == key) {
+                keys.push(key.to_string());
+            }
+        }
+        break;
+    }
+    keys
+}
+
 fn voice_action_from_disk(gesture: &str) -> Option<Value> {
     // 只看当前这只遥控器自己的绑定，不扫别的设备。
-    let record = crate::key_bindings::record(&current_device_id()?)?;
-    let found = if gesture == "single_click" {
-        record.get("bindings").and_then(|b| b.get("mic"))
-    } else {
-        record
-            .get("secondary_bindings")
-            .and_then(|b| b.get(gesture))
-            .and_then(|b| b.get("mic"))
-    };
+    let device_id = current_device_id()?;
+    let record = crate::key_bindings::record(&device_id)?;
+    let keys = voice_binding_keys(&device_id);
+    let found = keys.iter().find_map(|key| {
+        if gesture == "single_click" {
+            record.get("bindings").and_then(|b| b.get(key.as_str()))
+        } else {
+            record
+                .get("secondary_bindings")
+                .and_then(|b| b.get(gesture))
+                .and_then(|b| b.get(key.as_str()))
+        }
+    });
     found.cloned()
 }
 
@@ -454,8 +485,11 @@ pub fn voice_key_is_default() -> bool {
     let gesture = "single_click";
     let foreground = crate::app_profiles::foreground_process();
     if let Some(device_id) = current_device_id() {
+        let keys = voice_binding_keys(&device_id);
         if let Some(action) = foreground.as_ref().and_then(|process| {
-            crate::app_profiles::binding_for(&device_id, process, "mic", gesture)
+            keys.iter().find_map(|key| {
+                crate::app_profiles::binding_for(&device_id, process, key, gesture)
+            })
         }) {
             return action.get("kind").and_then(Value::as_str) == Some("voice_default");
         }
@@ -477,10 +511,15 @@ pub fn run_voice_hook(phase: &str) {
     let gesture = if phase == "start" { "press" } else { "release" };
     // 前台应用有覆盖就用应用的，否则用全局。
     let foreground = crate::app_profiles::foreground_process();
+    let keys = current_device_id()
+        .map(|device_id| voice_binding_keys(&device_id))
+        .unwrap_or_else(|| vec!["mic".to_string(), "atvv".to_string()]);
     let app_action = current_device_id().and_then(|device_id| {
-        foreground
-            .as_ref()
-            .and_then(|process| crate::app_profiles::binding_for(&device_id, process, "mic", gesture))
+        foreground.as_ref().and_then(|process| {
+            keys.iter().find_map(|key| {
+                crate::app_profiles::binding_for(&device_id, process, key, gesture)
+            })
+        })
     });
     let action = match app_action {
         Some(action) => action,
@@ -492,7 +531,10 @@ pub fn run_voice_hook(phase: &str) {
                     crate::voice_diagnostics::voice_trace!("voice_hook_none", json!({"phase": phase}));
                     return;
                 };
-                match binding_for(config, "mic", gesture) {
+                match keys
+                    .iter()
+                    .find_map(|key| binding_for(config, key, gesture))
+                {
                     Some(action) => action.clone(),
                     None => {
                         crate::voice_diagnostics::voice_trace!("voice_hook_none", json!({"phase": phase}));

@@ -11,7 +11,7 @@ The screenshots were taken on v0.1.0; the update card is active from v0.2.0 onwa
 ## 1. Install and launch
 
 - **Requirements**: Windows 10 / 11 (64-bit) and a Bluetooth adapter.
-- **Installer**: `VOXLINE_0.2.1_x64-setup.exe` from [GitHub Releases](https://github.com/hxynet/VOXLINE/releases). It installs for the current user and does not need administrator rights.
+- **Installer**: `VOXLINE_0.2.2_x64-setup.exe` from [GitHub Releases](https://github.com/hxynet/VOXLINE/releases). It installs for the current user and does not need administrator rights.
 - **Launch**: open VOXLINE from the Start menu. The window is a fixed 880×720 with a custom title bar (drag the empty part of the title bar to move the window).
 - **Tray icon**: VOXLINE stays in the tray. While it is loading, the tray icon cycles through `(` → `((` → `((>` → `((>.` and switches back to the normal icon once the UI and the voice link are ready. Left-click opens the window; the right-click menu has **Open settings** and **Quit completely**.
 - **Data folder**: `%LOCALAPPDATA%\VOXLINE`. Settings, key bindings, app profiles, remote images and hotspots, scripts and the offline model live here. **The uninstaller does not delete it.**
@@ -35,7 +35,7 @@ The navigation is on the left, the current page on the right. Theme, language an
 | ① | Navigation | Device / Keys / Voice / Scripts / Devices |
 | ② | Theme | 12 colour schemes (6 light, 6 dark); opens the theme menu |
 | ③ | Language | Switches between Chinese and English immediately |
-| ④ | Version | v0.2.1 |
+| ④ | Version | v0.2.2 |
 | ⑤ | Minimize | Minimizes the window |
 | ⑥ | Close | With "Hide to tray" on, the window goes to the tray instead of quitting; keys and voice keep running in the background, so closing the window does not stop them |
 | ⑦ | Remote image | What the current device looks like |
@@ -100,20 +100,20 @@ Scrolling down the Device page shows general settings, key shielding and assista
 
 ## 4. Input method and voice input
 
-Click **Configure** on the input method card of the Device page.
+Click **Configure** on the input method card of the Device page. At startup VOXLINE checks that at least one backend is usable: an input method with a voice shortcut, or an installed local model. If the saved source points to the unavailable one, VOXLINE switches to the ready one automatically. When neither is available, it first shows **Install an input method or the local model first**, explaining how to install or confirm an input method in Windows, how to set its voice shortcut, and how to download the roughly 240 MB local model. Choose **Configure input method** or **Download and install local model** to continue; the model is enabled automatically when ready, and the dialog cannot be dismissed until at least one option is complete.
 
 ![Input method settings](../images/en/05-ime-settings.png)
 
 | # | Element | What it does |
 | --- | --- | --- |
 | ① | Title bar | "Input method" |
-| ② | Close | Closes the dialog |
+| ② | Close | Closes the dialog during normal setup; hidden during the required startup setup |
 | ③ | Input source | **Use IME**: the voice key drives the IME's own voice input. **Use local model**: text is recognised offline when you release the key and typed straight into the foreground window |
 | ④ | Switching method | **No switching** / **System API** (asks Windows to switch to the IME below, without injecting keys) / **Shortcut** (sends a key combination) |
 | ⑤ | Input method in use | A dropdown for System API, a shortcut field for Shortcut |
 | ⑥ | Voice input shortcut | Pressed after the IME switch so the IME's own voice box appears (WeChat IME usually uses `ctrl+win`). Leave it empty to only switch the IME |
 | ⑦ | Voice input mode | **Hold to talk**: recording stops when you release. **Tap to toggle**: one press starts, the next stops |
-| ⑧ | OK | Saves and closes |
+| ⑧ | OK | Saves and closes; during required setup it stays open until configuration is complete |
 
 Click the keyboard icon next to ⑤ or ⑥ to pick a shortcut:
 

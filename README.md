@@ -8,7 +8,7 @@ Turn a Bluetooth remote into a keyboard, a mouse and a voice input device for Wi
 
 Every button on the remote can be mapped to a shortcut, a piece of text, launching an app, clicking a UI element, voice input or running a script — globally or per application. The voice key drives your IME's voice input, or transcribes locally with an offline model and types straight into the foreground window. A script page with a debugger and a UI control probe covers the automation side.
 
-VOXLINE is an early-stage project (`v0.2.1`) focused on 64-bit Windows 10/11. This repository contains the source code and the instructions needed to build it.
+VOXLINE is an early-stage project (`v0.2.2`) focused on 64-bit Windows 10/11. This repository contains the source code and the instructions needed to build it.
 
 ## Requirements
 

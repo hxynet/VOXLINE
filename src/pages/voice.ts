@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { L } from "../i18n";
 
 /** 语音页：音频通路与语音键（布局对齐 VOXLINE 的语音页）。 */
@@ -324,8 +325,17 @@ export function mountVoice(host: HTMLElement): () => void {
       });
   });
 
-  asrRemove?.addEventListener("click", () => {
-    if (!window.confirm(L("删除已下载的识别模型？需要时会重新下载（约 240MB）。", "Delete the downloaded recognition model? It will be downloaded again (~240 MB) when needed.")))
+  asrRemove?.addEventListener("click", async () => {
+    const confirmed = await ask(
+      L("删除已下载的识别模型？需要时会重新下载（约 240MB）。", "Delete the downloaded recognition model? It will be downloaded again (~240 MB) when needed."),
+      {
+        title: L("删除识别模型", "Delete recognition model"),
+        kind: "warning",
+        okLabel: L("删除", "Delete"),
+        cancelLabel: L("取消", "Cancel"),
+      },
+    );
+    if (!confirmed)
       return;
     void invoke("kd_asr_uninstall")
       .then(() => refreshAsr())
@@ -354,4 +364,3 @@ export function mountVoice(host: HTMLElement): () => void {
 
   return () => undefined;
 }
-

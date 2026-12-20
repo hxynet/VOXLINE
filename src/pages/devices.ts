@@ -1,9 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { ask, open } from "@tauri-apps/plugin-dialog";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { ICON_GROUPS, iconMarkup } from "../lib/icons";
 import { L } from "../i18n";
 import { mountPresetHelp, presetHelpButtonMarkup } from "../lib/preset-help";
+import {
+  realVoiceUsage,
+  recordedUsageFromVk,
+  recordingShowsVoice,
+} from "../lib/signal-recording";
 
 type ShapeKind = "rect" | "circle" | "sector";
 
@@ -403,7 +408,7 @@ export function mountDevices(host: HTMLElement): () => void {
       // 有 usage 就用 usage（档案存的就是它），没有才退回 VK。
       let pendingVk: { code: number; timer: number } | null = null;
       recordingUnlisten = await listen<number>("kd-signal", (event) => {
-        const code = Number(event.payload);
+        const code = recordedUsageFromVk(Number(event.payload));
         noteCandidate({ signal: "hid", usage: code, source: "vk" });
         if (unified) {
           noteUnifiedSignal(unified, code, "vk");
@@ -579,7 +584,8 @@ export function mountDevices(host: HTMLElement): () => void {
           return;
         }
         if (unified) {
-          const code = Number(payload.vk ?? 0);
+          const rawVk = Number(payload.vk ?? 0);
+          const code = recordedUsageFromVk(rawVk);
           if (payload.down) {
             unified.hits += 1;
             noteUnifiedSignal(unified, code, "vk");
@@ -587,7 +593,7 @@ export function mountDevices(host: HTMLElement): () => void {
             unified.framesAtDown = unified.frames;
             if (!unified.loggedDown) {
               unified.loggedDown = true;
-              pushRecordLine(L(`监测到遥控器键按下（vk 0x${code.toString(16).toUpperCase()}）`, `Remote key down (vk 0x${code.toString(16).toUpperCase()})`));
+              pushRecordLine(L(`监测到遥控器键按下（vk 0x${rawVk.toString(16).toUpperCase()}）`, `Remote key down (vk 0x${rawVk.toString(16).toUpperCase()})`));
             }
           } else if (unified.usage === code) {
             pushRecordLine(L("监测到遥控器键弹起", "Remote key up"));
@@ -600,7 +606,7 @@ export function mountDevices(host: HTMLElement): () => void {
         }
         if (!payload.down) return;
         void (async () => {
-          markRecorded(hotspot, "hid", Number(payload.vk));
+          markRecorded(hotspot, "hid", recordedUsageFromVk(Number(payload.vk)));
           await stopSignalRecording();
         })();
       });
@@ -666,14 +672,14 @@ export function mountDevices(host: HTMLElement): () => void {
     renderProps();
   }
 
-    function persist() {
+    function persist(): Promise<void> {
         const device = current();
         if (!device)
-            return;
-        void invoke("kd_set_custom_device_buttons", {
+            return Promise.resolve();
+        return invoke("kd_set_custom_device_buttons", {
             id: device.id,
             buttons: device.buttons ?? [],
-        }).catch((error) => {
+        }).then(() => undefined).catch((error) => {
             props.innerHTML = `<div class="row-note">保存失败：${String(error)}</div>`;
         });
     }
@@ -963,7 +969,18 @@ export function mountDevices(host: HTMLElement): () => void {
         const device = devices.find((entry) => entry.id === id);
         if (!device)
             return;
-        if (!window.confirm(L(`删除「${device.name}」？热点和录制状态都会一起删掉。`, `Delete "${device.name}"? Its hotspots and recordings will be removed too.`)))
+        // 确认框当前是异步 API，必须等用户的选择；同步 if(window.confirm(...))
+        // 会把 Promise 当作真值，导致弹框刚出现设备就已经被删掉。
+        const confirmed = await ask(
+            L(`删除「${device.name}」？热点和录制状态都会一起删掉。`, `Delete "${device.name}"? Its hotspots and recordings will be removed too.`),
+            {
+                title: L("删除设备", "Delete device"),
+                kind: "warning",
+                okLabel: L("删除", "Delete"),
+                cancelLabel: L("取消", "Cancel"),
+            },
+        );
+        if (!confirmed)
             return;
         try {
             await invoke("kd_delete_custom_device", { id });
@@ -1113,24 +1130,22 @@ export function mountDevices(host: HTMLElement): () => void {
     }, 500);
     mark(`start: watchdog=${unifiedWatchdog}`);
 
-    // 语音识别要有 ATVV 连接；没连上就只当普通按键录制。
+    // 语音帧统计从录制一开始就打开：ATVV 连接可能要到下面的
+    // startSignalRecording() 才建立，不能等连接好了才开始计数。
     try {
-      const voice = await invoke<{ connected?: boolean }>("kd_voice_status");
-      if (voice?.connected) {
-        await invoke("voice_detect_start", { deviceId: selectedId });
-        unifiedPoll = window.setInterval(() => {
-          void (async () => {
-            if (!unified) return;
-            try {
-              const info = await invoke<{ frames?: number }>("voice_detect_status");
-              if (Number(info?.frames ?? 0) > unified.frames)
-                unified.frames = Number(info.frames ?? 0);
-            } catch {
-              // 轮询失败不影响按键录制。
-            }
-          })();
-        }, 300);
-      }
+      await invoke("voice_detect_start", { deviceId: selectedId });
+      unifiedPoll = window.setInterval(() => {
+        void (async () => {
+          if (!unified) return;
+          try {
+            const info = await invoke<{ frames?: number }>("voice_detect_status");
+            if (Number(info?.frames ?? 0) > unified.frames)
+              unified.frames = Number(info.frames ?? 0);
+          } catch {
+            // 轮询失败不影响按键录制。
+          }
+        })();
+      }, 300);
     } catch {
       // 没有语音通道也能录普通键。
     }
@@ -1178,7 +1193,8 @@ export function mountDevices(host: HTMLElement): () => void {
     }
     // 多等一会儿，让松手瞬间的音频帧也能算进来。
     await new Promise((resolve) => setTimeout(resolve, 400));
-    // 只有遥控器麦克风真的送出音频帧，才算语音键；HID/ATVV 报文本身不算。
+    // 松手后补读一次统计，把最后几帧也算进来。识别本身同时接受 ATVV
+    // 语音指示（不依赖计数），这样连接晚于录制开始也不会误判成普通键。
     try {
       const info = await withTimeout(
         invoke<{ frames?: number }>("voice_detect_status"),
@@ -1191,11 +1207,14 @@ export function mountDevices(host: HTMLElement): () => void {
     }
 
     const duringHold = capture.frames - (capture.framesAtDown ?? 0);
-    if (capture.frames > 0 && duringHold <= 0) {
+    const voiceSignal = recordingShowsVoice(capture);
+    if (!voiceSignal && capture.frames > 0 && duringHold <= 0) {
       recordingHint = L(`按住期间没有新的音频（共 ${capture.frames} 帧，都是按下之前的），按普通按键录制`, `No new audio while held (${capture.frames} frames in total, all from before the press); recording as a normal key`);
     }
-    if (capture.frames > 0 && duringHold > 0) {
-      const usage = capture.usage ?? null;
+    if (voiceSignal) {
+      // 系统把语音键翻译成 F5（VK 0x74）时，这个值不是 HID usage。
+      // 只有底层报文给出的真实 usage 才能写进 voice_usage；其余按 ATVV 键处理。
+      const usage = realVoiceUsage(capture);
       try {
         await withTimeout(
           invoke("voice_key_apply", {
@@ -1221,17 +1240,27 @@ export function mountDevices(host: HTMLElement): () => void {
         const target = fresh ?? hotspot;
         target.role = "voice";
         target.recorded = true;
-        target.source = usage === null ? "atvv" : "usage";
+        target.source = usage === null
+          ? "atvv"
+          : capture.source === "usage" ? "usage" : "vk";
         if (usage === null) {
           target.signal = "atvv";
+          target.key = "atvv";
+          // 之前误录成普通键时留下的 F5/usage 不能继续挂在语音键上。
+          delete target.usage;
         } else {
           target.signal = "hid";
           target.usage = usage;
+          target.key = `hid-${usage.toString(16).padStart(4, "0")}`;
         }
-        persist();
+        // 等待保存完成，确保 role/key 的重命名先于结束录制落盘。
+        await persist();
+        const frameText = capture.frames > 0
+          ? L(`${capture.frames} 帧音频`, `${capture.frames} audio frames`)
+          : L("ATVV 语音事件", "ATVV voice event");
         recordingHint = usage === null
-          ? L(`已识别为语音键（遥控器自己发起收音，${capture.frames} 帧）`, `Detected as the voice key (the remote started audio capture itself, ${capture.frames} frames)`)
-          : L(`已识别为语音键（usage 0x${usage.toString(16).toUpperCase()}，${capture.frames} 帧）`, `Detected as the voice key (usage 0x${usage.toString(16).toUpperCase()}, ${capture.frames} frames)`);
+          ? L(`已识别为语音键（ATVV，${frameText}）`, `Detected as the voice key (ATVV, ${frameText})`)
+          : L(`已识别为语音键（usage 0x${usage.toString(16).toUpperCase()}，${frameText}）`, `Detected as the voice key (usage 0x${usage.toString(16).toUpperCase()}, ${frameText})`);
         lastRecordHint = recordingHint;
       } catch (error) {
         recordingHint = L(`写入语音键失败：${String(error)}`, `Failed to save the voice key: ${String(error)}`);

@@ -1080,7 +1080,7 @@ export function mountButtons(host: HTMLElement, initialRows: KeyRow[]): () => vo
     return `
       <div class="row${bindKey || voiceDefault ? " bind" : ""}" data-key="${row.hotspot.id}">
         <div class="row-head">
-          <span class="row-ico">${keyIcon(row.hotspot.id)}</span>
+          <span class="row-ico">${keyIcon(isVoiceKey(row) ? "mic" : row.hotspot.id)}</span>
           <span class="row-name" data-raw>${row.hotspot.label}</span>
           ${bindKey ? `<span class="row-bind">-&gt; ${escapeHtml(bindKeyCode(bindKey))}</span>` : ""}
           ${voiceDefault ? `<span class="row-bind">默认行为</span>` : ""}
