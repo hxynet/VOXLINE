@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- 录音：遥控器语音、离线识别 -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+  <!-- 蓝牙：CoreBluetooth 连接遥控器 -->
+  <key>com.apple.security.device.bluetooth</key>
+  <true/>
+  <!-- 出站网络：ASR sidecar、更新检查 -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+</dict>
+</plist>

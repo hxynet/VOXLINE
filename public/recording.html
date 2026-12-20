@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <title>recording</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        font-family: "Microsoft YaHei", system-ui, sans-serif;
+      }
+      .pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 56px;
+        margin: 8px 14px;
+        padding: 0 18px;
+        border-radius: 28px;
+        background: rgba(24, 24, 24, 0.86);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        color: #fff;
+        box-sizing: border-box;
+      }
+      .bars {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+      }
+      .bars span {
+        width: 4px;
+        border-radius: 2px;
+        background: #4ade80;
+        animation: wave 0.9s ease-in-out infinite;
+      }
+      .bars span:nth-child(1) { height: 8px; animation-delay: 0s; }
+      .bars span:nth-child(2) { height: 16px; animation-delay: 0.12s; }
+      .bars span:nth-child(3) { height: 22px; animation-delay: 0.24s; }
+      .bars span:nth-child(4) { height: 14px; animation-delay: 0.36s; }
+      .bars span:nth-child(5) { height: 6px; animation-delay: 0.48s; }
+      @keyframes wave {
+        0%, 100% { transform: scaleY(0.45); }
+        50% { transform: scaleY(1); }
+      }
+      .label {
+        font-size: 13px;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pill">
+      <div class="bars"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="label">正在聆听…</div>
+    </div>
+  </body>
+</html>

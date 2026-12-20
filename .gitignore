@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+*.pdb
+*.ilk
+
+# Generated Tauri schemas and local documentation builds
+src-tauri/gen/
+docs/preview.*.html
+
+# Native sidecars staged for bundling; rebuild them from source
+src-tauri/binaries/*.exe
+!src-tauri/binaries/README.md
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Editors and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

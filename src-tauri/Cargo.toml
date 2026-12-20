@@ -1,0 +1,82 @@
+[package]
+name = "voxline"
+version = "0.1.0"
+description = "VOXLINE：把蓝牙遥控器映射成按键和语音输入"
+edition = "2021"
+rust-version = "1.77"
+license = "AGPL-3.0-only"
+default-run = "voxline"
+
+[features]
+voice-diagnostics = []
+
+[[bin]]
+name = "voxline-voice-diag"
+path = "src/bin/voxline-voice-diag.rs"
+required-features = ["voice-diagnostics"]
+
+[lib]
+name = "voxline_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+zip = "2"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"
+btleplug = "0.11"
+windows = { version = "0.61", features = [
+  "Devices_Bluetooth",
+  "Devices_Bluetooth_GenericAttributeProfile",
+  "Devices_Enumeration",
+  "Devices_Radios",
+  "Foundation",
+  "Storage_Streams",
+  "Win32_Devices_FunctionDiscovery",
+  "Win32_Media_Audio",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_System_Ole",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_TextServices",
+  "Win32_UI_WindowsAndMessaging",
+] }
+cpal = "0.15"
+futures = "0.3"
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["time"] }
+windows-sys = { version = "0.59", features = [
+  "Win32_Devices_Bluetooth",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_Devices_Properties",
+  "Win32_Storage_FileSystem",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Input",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_LibraryLoader",
+  "Win32_System_IO",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+] }
+
+[target.'cfg(windows)'.dependencies]
+# 脚本引擎：QuickJS 直接编进 exe，不依赖用户安装 Node。
+rquickjs = { version = "0.9", features = ["full"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+core-graphics = "0.24"

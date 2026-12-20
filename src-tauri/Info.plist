@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>VOXLINE 需要麦克风来接收遥控器的语音并做离线识别。</string>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>VOXLINE 需要蓝牙来连接身边的遥控器。</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>VOXLINE 需要读取前台应用名称，用来按应用切换按键配置。</string>
+</dict>
+</plist>
