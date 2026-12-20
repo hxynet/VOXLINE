@@ -25,7 +25,7 @@ checking a draft before publishing, confirm the URLs use
 `github.com/hxynet/VOXLINE/releases/download/vX.Y.Z/` rather than
 `api.github.com/repos/.../releases/assets/...`.
 
-Users of `0.1.0` have no updater and need to install `0.2.0` manually once.
+Users of `0.1.0` have no updater and need to install `0.2.0` or a later release manually once.
 
 ## Signing key
 
@@ -57,8 +57,8 @@ Get-Content -Raw "$env:USERPROFILE\.voxline-updater\voxline.key" |
 4. Create and push the matching tag, for example:
 
    ```powershell
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.2.1
+   git push origin v0.2.1
    ```
 
 5. Wait for the **Release** workflow to finish. Open the draft release and

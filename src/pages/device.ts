@@ -17,6 +17,7 @@ import {
   getUpdateState,
   subscribeUpdates,
 } from "../lib/updater";
+import { mountPresetHelp, presetHelpButtonMarkup } from "../lib/preset-help";
 
 /** 设备页：布局与 VOXLINE 原版一致（当前设备 / 三张状态卡 / 通用设置 / 软件协助）。 */
 const ICON_IME = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>`;
@@ -149,7 +150,7 @@ export function mountDevice(host: HTMLElement): () => void {
       <div class="dv-section">软件协助</div>
       <section class="dv-panel">
         <div class="dv-item">
-          <div><div class="dv-item-title">配置备份</div><div class="dv-item-note">设置、按键、应用方案、遥控器图片与热点、脚本打成一个压缩包</div></div>
+          <div><div class="dv-item-title">配置备份 ${presetHelpButtonMarkup()}</div><div class="dv-item-note">设置、按键、应用方案、遥控器图片与热点、脚本打成一个压缩包</div></div>
           <div class="dv-actions">
             <button class="dv-link" id="backup-config">备份…</button>
             <button class="dv-link" id="restore-config">恢复…</button>
@@ -1067,6 +1068,7 @@ export function mountDevice(host: HTMLElement): () => void {
   }
 
   const stopUpdates = subscribeUpdates(renderUpdateCard);
+  const stopPresetHelp = mountPresetHelp(host);
   renderUpdateCard();
   void ensureUpdaterVersion();
   updateAction.addEventListener("click", () => {
@@ -1076,6 +1078,7 @@ export function mountDevice(host: HTMLElement): () => void {
   const stopVoice = watchVoiceStatus(updateVoice);
   return () => {
     stopUpdates();
+    stopPresetHelp();
     stopVoice();
   };
 }

@@ -1,0 +1,133 @@
+{
+  "type": "default",
+  "keys": [
+    {
+      "key": "hid-0066",
+      "actions": {
+        "single_click": {
+          "kind": "escape",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "atvv",
+      "actions": {
+        "single_click": {
+          "kind": "voice_default"
+        }
+      }
+    },
+    {
+      "key": "hid-0052",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "up"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0050",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0028",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "enter"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-004f",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "right"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0051",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "down"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-00f1",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "backspace"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0080",
+      "actions": {
+        "single_click": {
+          "kind": "system_volume_up",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-004a",
+      "actions": {
+        "single_click": {
+          "kind": "show_desktop",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-0081",
+      "actions": {
+        "single_click": {
+          "kind": "system_volume_down",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-0065",
+      "actions": {
+        "single_click": {
+          "kind": "context_menu",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-0035",
+      "actions": {
+        "single_click": {
+          "kind": "app_switcher",
+          "keys": []
+        }
+      }
+    }
+  ]
+}

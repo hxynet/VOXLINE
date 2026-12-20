@@ -55,12 +55,14 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
-            - The Device page now checks GitHub Releases, verifies the updater signature, downloads the installer, and installs the update.
-            - Releases are built and published by GitHub Actions.
+            - Adds downloadable base presets for the Xiaomi Bluetooth Remote 2 Pro (RC003) and Google Chromecast Remote, including layouts and global key mappings only.
+            - Adds hover/focus `?` help with import steps and GitHub download links to Config backup on the Device page and to the Devices page.
+            - Keeps signed in-app updates from GitHub Releases; release builds are produced by GitHub Actions.
 
             **中文**
-            - 设备页现在会从 GitHub Releases 检查新版本，校验更新签名后下载并安装。
-            - 新版本由 GitHub Actions 自动构建和发布。
+            - 新增小米蓝牙遥控器 2 Pro（RC003）和 Google Chromecast 遥控器的基础配置预设，可下载后通过「恢复…」导入；只包含遥控器布局和全局按键。
+            - 在设备页的「配置备份」旁和设备列表标题旁新增 `?` 帮助图标，鼠标悬停或键盘聚焦会显示导入步骤和 GitHub 下载链接。
+            - 保留从 GitHub Releases 检查、下载并校验签名的应用内更新；新版本由 GitHub Actions 自动构建和发布。
 
             Windows 10/11 (64-bit) · NSIS installer · MIT License
           releaseDraft: true

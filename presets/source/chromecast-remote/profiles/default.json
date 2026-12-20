@@ -1,0 +1,133 @@
+{
+  "type": "default",
+  "keys": [
+    {
+      "key": "hid-0042",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "up"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0044",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0041",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "enter"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0045",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "right"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0043",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "down"
+          ]
+        }
+      }
+    },
+    {
+      "key": "hid-0224",
+      "actions": {
+        "single_click": {
+          "kind": "bind_key",
+          "keys": [
+            "backspace"
+          ]
+        }
+      }
+    },
+    {
+      "key": "atvv",
+      "actions": {
+        "single_click": {
+          "kind": "voice_default"
+        }
+      }
+    },
+    {
+      "key": "hid-0223",
+      "actions": {
+        "single_click": {
+          "kind": "show_desktop",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-00e2",
+      "actions": {
+        "single_click": {
+          "kind": "system_volume_mute",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-019e",
+      "actions": {
+        "single_click": {
+          "kind": "escape",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-0189",
+      "actions": {
+        "single_click": {
+          "kind": "app_switcher",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-00e9",
+      "actions": {
+        "single_click": {
+          "kind": "system_volume_up",
+          "keys": []
+        }
+      }
+    },
+    {
+      "key": "hid-00ea",
+      "actions": {
+        "single_click": {
+          "kind": "system_volume_down",
+          "keys": []
+        }
+      }
+    }
+  ]
+}

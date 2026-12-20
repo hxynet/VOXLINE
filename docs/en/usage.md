@@ -382,6 +382,7 @@ Steps: click **+ Add remote**, pick a remote image in the system file dialog, pr
 - **Data folder**: `%LOCALAPPDATA%\VOXLINE`.
 - **Backup**: Device page → Assistance → **Backup…** bundles settings, keys, app profiles, remote images and hotspots, and scripts into one zip.
 - **Restore**: Device page → **Restore…**.
+- **Basic presets**: ready-to-import ZIPs for Xiaomi Bluetooth Remote 2 Pro and Google Chromecast Remote live in [presets/](../../presets/README.md). They include only that remote's layout and global key mappings. Hover the `?` next to Config backup or the Devices heading for steps and download links.
 - Back up before moving to another PC or reinstalling Windows; the uninstaller leaves the data folder alone.
 
 ## 6. Common issues

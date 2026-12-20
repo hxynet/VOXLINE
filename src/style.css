@@ -5964,3 +5964,127 @@ html[data-mode="dark"] .voice-pill.ok {
   word-break: break-word;
 }
 .detect-status.ok { color: var(--ink); font-weight: 600; }
+
+/* ── 基础配置下载提示 ─────────────────────────────────────────── */
+.list-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.preset-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 3px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: 600 10px/1 "Segoe UI", "Microsoft YaHei", sans-serif;
+  cursor: help;
+}
+
+.preset-help-btn:hover,
+.preset-help-btn:focus-visible {
+  border-color: var(--accent);
+  background: var(--inset);
+  color: var(--accent);
+  outline: none;
+}
+
+.preset-help-popover {
+  position: fixed;
+  z-index: 600;
+  box-sizing: border-box;
+  width: min(368px, calc(100vw - 24px));
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.preset-help-popover[hidden] {
+  display: none;
+}
+
+.preset-help-title {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.preset-help-steps {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--text-secondary);
+}
+
+.preset-help-steps li + li {
+  margin-top: 3px;
+}
+
+.preset-help-note {
+  margin: 0 0 9px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--inset);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.preset-help-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-download {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.preset-download:hover,
+.preset-download:focus-visible {
+  border-color: var(--accent);
+  background: var(--inset);
+  outline: none;
+}
+
+.preset-download-name {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.preset-download-detail {
+  grid-column: 1;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.preset-download-icon {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+}

@@ -1143,6 +1143,18 @@ pub(crate) fn kd_open_mic_privacy() -> Result<(), String> {
     Ok(())
 }
 
+/// 在系统默认浏览器中打开仓库里的预设下载地址。
+/// 只允许本项目的 GitHub presets 目录，避免前端传入任意 URL。
+#[tauri::command]
+pub(crate) fn kd_open_preset_url(url: String) -> Result<(), String> {
+    const PREFIX: &str = "https://github.com/hxynet/VOXLINE/raw/main/presets/";
+    let url = url.trim();
+    if !url.starts_with(PREFIX) || url[PREFIX.len()..].contains("..") {
+        return Err("不支持的预设下载地址".into());
+    }
+    crate::platform::launch(url)
+}
+
 #[tauri::command]
 pub(crate) fn kd_input_devices() -> serde_json::Value {
     serde_json::json!(crate::system_mic::input_devices())

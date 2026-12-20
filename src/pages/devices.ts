@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { ICON_GROUPS, iconMarkup } from "../lib/icons";
 import { L } from "../i18n";
+import { mountPresetHelp, presetHelpButtonMarkup } from "../lib/preset-help";
 
 type ShapeKind = "rect" | "circle" | "sector";
 
@@ -117,7 +118,7 @@ function deriveSignalKey(signal?: string, usage?: number): string {
   return "";
 }
 
-export function mountDevices(host: HTMLElement): void {
+export function mountDevices(host: HTMLElement): () => void {
   let devices: CustomDevice[] = [];
   let selectedId = "";
   let selectedIndex = -1;
@@ -145,7 +146,7 @@ export function mountDevices(host: HTMLElement): void {
   host.innerHTML = `
     <div class="devices-page">
       <aside class="card dev-list">
-        <div class="list-head">设备</div>
+        <div class="list-head">设备 ${presetHelpButtonMarkup()}</div>
         <div id="dev-items" class="list-items"></div>
         <button class="btn" id="dev-add">+ 添加遥控器</button>
       </aside>
@@ -177,6 +178,7 @@ export function mountDevices(host: HTMLElement): void {
   const canvas = host.querySelector<HTMLDivElement>("#dev-canvas")!;
   const bar = host.querySelector<HTMLDivElement>("#dev-shape-bar")!;
   const props = host.querySelector<HTMLElement>("#dev-props")!;
+  const stopPresetHelp = mountPresetHelp(host);
 
   const current = (): CustomDevice | undefined =>
     devices.find((device) => device.id === selectedId);
@@ -1883,4 +1885,5 @@ export function mountDevices(host: HTMLElement): void {
       props.innerHTML = `<div class="row-note">选择设备后可编辑热点和录制信号。</div>`;
     }
   })();
+  return stopPresetHelp;
 }

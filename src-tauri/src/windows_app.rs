@@ -815,6 +815,7 @@ pub fn run() {
             commands::kd_output_devices,
             commands::kd_open_mic_privacy,
             commands::kd_open_uninstall_settings,
+            commands::kd_open_preset_url,
             commands::kd_find_uninstaller,
             commands::kd_run_uninstaller,
             commands::kd_input_devices,
