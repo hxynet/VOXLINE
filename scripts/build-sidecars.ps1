@@ -62,9 +62,31 @@ try {
     Invoke-Cargo @("build", "--release", "--manifest-path", "src-tauri\tap-helper\Cargo.toml")
     Copy-Sidecar -Source "src-tauri\tap-helper\target\release\voxline-tap-helper.exe" -Name "voxline-tap-helper-$TargetTriple.exe"
 
-    # Overlay helper from the main Tauri crate.
-    Invoke-Cargo @("build", "--release", "--manifest-path", "src-tauri\Cargo.toml", "--bin", "voxline-overlay")
-    Copy-Sidecar -Source "src-tauri\target\release\voxline-overlay.exe" -Name "voxline-overlay-$TargetTriple.exe"
+    # Overlay helper from the main Tauri crate. Tauri's build script validates
+    # that EVERY externalBin exists before rustc links this binary, including
+    # the overlay itself. On a clean checkout create an empty placeholder so
+    # the build can start; it is replaced by the real executable immediately
+    # after linking and removed again if the build fails.
+    $overlayName = "voxline-overlay-$TargetTriple.exe"
+    $overlayDest = Join-Path $binaries $overlayName
+    $existingOverlay = Get-Item -LiteralPath $overlayDest -ErrorAction SilentlyContinue
+    $overlayPlaceholder = (-not $existingOverlay) -or ($existingOverlay.Length -eq 0)
+    if ($overlayPlaceholder) {
+        New-Item -ItemType File -Path $overlayDest -Force | Out-Null
+    }
+    try {
+        Invoke-Cargo @("build", "--release", "--manifest-path", "src-tauri\Cargo.toml", "--bin", "voxline-overlay")
+        Copy-Sidecar -Source "src-tauri\target\release\voxline-overlay.exe" -Name $overlayName
+        $overlayPlaceholder = $false
+    }
+    finally {
+        if ($overlayPlaceholder -and (Test-Path -LiteralPath $overlayDest)) {
+            $staged = Get-Item -LiteralPath $overlayDest -ErrorAction SilentlyContinue
+            if ($staged -and $staged.Length -eq 0) {
+                Remove-Item -LiteralPath $overlayDest -Force
+            }
+        }
+    }
 }
 finally {
     Pop-Location
