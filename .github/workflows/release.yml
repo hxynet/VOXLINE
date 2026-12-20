@@ -55,6 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - Fixes Back, Volume and Mute recording and voice-key input on normal per-user launches: VOXLINE now requests administrator approval at startup, allowing the HID tap filter to attach and deliver raw remote usages instead of failing with access denied.
             - Device deletion now waits for the native confirmation dialog; Cancel leaves the device and its recordings untouched.
             - Voice-key recording now accepts an ATVV voice event even when no audio-frame counter is available, stores the button as a voice key, and keeps its global binding attached.
             - Restores Back, Volume Up/Down and Mute recording through complete hook press/release edges and corrects their HID-to-virtual-key mappings.
@@ -62,6 +63,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - 修复正常安装/自动更新启动时返回键、音量键、静音键录不到以及语音键按下无响应：VOXLINE 现在启动时请求管理员权限确认，让 HID Tap 过滤组件能够注入并上报遥控器的真实按键 usage，不再因拒绝访问而失效。
             - 删除设备现在会等待原生确认框的结果；点「取消」不会删除设备及其录制信息。
             - 录制语音键时，即使暂时没有计到音频帧，只要收到 ATVV 语音事件也会识别为语音键；同时保留它的全局绑定。
             - 恢复返回键、音量加减键和静音键的系统钩子录制，成对上报按下与抬起，并修正它们从 HID 到系统虚拟键的映射。
