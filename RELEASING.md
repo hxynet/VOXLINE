@@ -57,8 +57,8 @@ Get-Content -Raw "$env:USERPROFILE\.voxline-updater\voxline.key" |
 4. Create and push the matching tag, for example:
 
    ```powershell
-   git tag v0.2.5
-   git push origin v0.2.5
+   git tag v0.2.6
+   git push origin v0.2.6
    ```
 
 5. Wait for the **Release** workflow to finish. Open the draft release and

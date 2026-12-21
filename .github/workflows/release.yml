@@ -55,6 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - The NSIS installer now stops running VOXLINE processes (including the elevated tap helper and overlay) before replacing files, so upgrades no longer fail with “unable to open file for writing”.
             - Virtual-audio status now distinguishes “not installed” from “installed but unavailable”; the Voice page has a Download & install button for the official VB-CABLE package.
             - Packages the required `voxline-tap-gadget.dll` with the installer so a clean install can attach the HID tap filter without manually copying files.
             - Fixes Back, Volume and Mute recording and voice-key input on normal launches: VOXLINE requests administrator approval at startup, allowing the HID tap filter to attach and deliver raw remote usages instead of failing with access denied.
@@ -65,6 +66,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - NSIS 安装包现在会在覆盖文件前先结束正在运行的 VOXLINE 进程（包括管理员权限的 Tap 辅助进程和 overlay），避免升级时出现“无法打开要写入的文件”。
             - 虚拟音频状态现在区分「未安装」与「已安装但不可用」；语音页新增「下载安装」按钮，从 VB-Audio 官网获取并启动官方 VB-CABLE 安装程序。
             - 将 Tap 过滤组件必需的 `voxline-tap-gadget.dll` 随安装包一起分发，干净安装后无需再手工补文件。
             - 修复正常安装/自动更新启动时返回键、音量键、静音键录不到以及语音键按下无响应：VOXLINE 启动时请求管理员权限确认，让 HID Tap 过滤组件能够注入并上报遥控器的真实按键 usage，不再因拒绝访问而失效。
