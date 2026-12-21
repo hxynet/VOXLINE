@@ -39,7 +39,9 @@ The frontend also bundles or depends on `@casual-simulation/error-stack-parser`
   Used by the offline speech-recognition sidecar `voxline-asr`.
 - **Frida / frida-core** — wxWindows Library Licence 3.1.
   Project: <https://github.com/frida/frida-core>.
-  Used by `voxline-tap-helper` for HID filtering.
+  Used by `voxline-tap-helper` for HID filtering. The Frida Gadget runtime
+  bundled as `voxline-tap-gadget.dll` is part of the Frida project and remains
+  under its upstream license terms.
 
 Rust dependencies include Tauri, `tauri-plugin-updater`, `reqwest`, `rustls`,
 `btleplug`, `cpal`, `image`, `zip`, `rquickjs`, `windows`, `windows-sys`,
