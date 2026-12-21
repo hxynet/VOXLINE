@@ -992,6 +992,88 @@ pub(crate) fn kd_output_devices() -> serde_json::Value {
 /// 在卸载表里找匹配关键字的程序，返回名字和卸载命令。
 /// Windows 的「应用和功能」没有带参数的搜索接口，直接定位卸载程序更省事。
 #[tauri::command]
+pub(crate) fn kd_audio_install_cable() -> Result<(), String> {
+    const URL: &str =
+        "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
+    let dir = local_root().join("cache").join("vbcable");
+    std::fs::create_dir_all(&dir).map_err(|error| format!("创建下载目录失败：{error}"))?;
+    let zip_path = dir.join("VBCABLE_Driver_Pack46.zip");
+    let status = Command::new("curl.exe")
+        .args([
+            "-L",
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--max-time",
+            "180",
+            "-o",
+        ])
+        .arg(&zip_path)
+        .arg(URL)
+        .creation_flags(crate::platform::NO_CONSOLE)
+        .status()
+        .map_err(|error| format!("启动下载失败：{error}"))?;
+    if !status.success() {
+        return Err(format!("下载 VB-CABLE 失败（curl 退出码 {:?}）", status.code()));
+    }
+
+    let file = std::fs::File::open(&zip_path).map_err(|error| error.to_string())?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|error| format!("安装包无效：{error}"))?;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
+        let Some(relative) = entry.enclosed_name() else {
+            continue;
+        };
+        let target = dir.join(relative);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&target).map_err(|error| error.to_string())?;
+            continue;
+        }
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        let mut output = std::fs::File::create(&target).map_err(|error| error.to_string())?;
+        std::io::copy(&mut entry, &mut output).map_err(|error| error.to_string())?;
+    }
+
+    let setup = dir.join("VBCABLE_Setup_x64.exe");
+    if !setup.is_file() {
+        return Err("安装包里没有找到 VBCABLE_Setup_x64.exe".into());
+    }
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        let verb: Vec<u16> = "runas\0".encode_utf16().collect();
+        let program: Vec<u16> = setup
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let workdir: Vec<u16> = dir
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let result = unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(),
+                verb.as_ptr(),
+                program.as_ptr(),
+                std::ptr::null(),
+                workdir.as_ptr(),
+                SW_SHOWNORMAL,
+            )
+        };
+        if result as isize <= 32 {
+            return Err("启动 VB-CABLE 安装程序失败".into());
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub(crate) fn kd_find_uninstaller(keyword: String) -> serde_json::Value {
     use windows_sys::Win32::System::Registry::{
         RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER,

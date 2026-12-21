@@ -55,6 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - Virtual-audio status now distinguishes “not installed” from “installed but unavailable”; the Voice page has a Download & install button for the official VB-CABLE package.
             - Packages the required `voxline-tap-gadget.dll` with the installer so a clean install can attach the HID tap filter without manually copying files.
             - Fixes Back, Volume and Mute recording and voice-key input on normal launches: VOXLINE requests administrator approval at startup, allowing the HID tap filter to attach and deliver raw remote usages instead of failing with access denied.
             - Device deletion now waits for the native confirmation dialog; Cancel leaves the device and its recordings untouched.
@@ -64,6 +65,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - 虚拟音频状态现在区分「未安装」与「已安装但不可用」；语音页新增「下载安装」按钮，从 VB-Audio 官网获取并启动官方 VB-CABLE 安装程序。
             - 将 Tap 过滤组件必需的 `voxline-tap-gadget.dll` 随安装包一起分发，干净安装后无需再手工补文件。
             - 修复正常安装/自动更新启动时返回键、音量键、静音键录不到以及语音键按下无响应：VOXLINE 启动时请求管理员权限确认，让 HID Tap 过滤组件能够注入并上报遥控器的真实按键 usage，不再因拒绝访问而失效。
             - 删除设备现在会等待原生确认框的结果；点「取消」不会删除设备及其录制信息。

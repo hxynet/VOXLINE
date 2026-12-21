@@ -25,6 +25,7 @@ export function mountVoice(host: HTMLElement): () => void {
               </div>
               <div class="voice-actions">
                 <span class="voice-pill" id="vad-pill">检测中</span>
+                <button class="voice-link" id="vad-install" hidden>下载安装</button>
                 <button class="voice-link" id="vad-remove">卸载</button>
                 <button class="voice-link" id="vad-test">测试</button>
               </div>
@@ -88,6 +89,7 @@ export function mountVoice(host: HTMLElement): () => void {
   const vadNote = host.querySelector<HTMLDivElement>("#vad-note")!;
   const vadPill = host.querySelector<HTMLSpanElement>("#vad-pill")!;
   const vadRemove = host.querySelector<HTMLButtonElement>("#vad-remove")!;
+  const vadInstall = host.querySelector<HTMLButtonElement>("#vad-install")!;
   const outNote = host.querySelector<HTMLDivElement>("#out-note")!;
 
   const saveSettings = (patch: Record<string, unknown>): void => {
@@ -120,18 +122,57 @@ export function mountVoice(host: HTMLElement): () => void {
       : L("没有检测到 VB-CABLE，语音送不进目标应用。", "VB-CABLE not found; voice audio cannot reach the target app.");
     vadRemove.hidden = !endpoints.installed;
 
-    // 路由说明：能用虚拟声卡就写虚拟声卡，否则自动退到默认播放设备
+    // 路由说明：能用虚拟声卡就写虚拟声卡；否则如实说明是未安装还是驱动不可用。
     outNote.classList.toggle("warn", !visibleCable);
-    outNote.textContent = visibleCable
-      ? L(
-          "写进虚拟声卡 CABLE Input：在微信/QQ/Discord 里把麦克风选成 CABLE Output 就能收到遥控器语音。",
-          "Goes into CABLE Input: pick CABLE Output as the mic in your app to receive voice.",
-        )
-      : L(
-          `当前会话看不到 CABLE Input（远程桌面会隐藏本地声卡），已自动改播到「${devices[0] ?? "默认设备"}」：只有你自己听得到，应用收不到语音。`,
-          `CABLE Input is hidden in this session (RDP hides local audio); falling back to “${devices[0] ?? "default"}”: only you hear it, apps get no microphone input.`,
-        );
+    if (visibleCable) {
+      outNote.textContent = L(
+        "写进虚拟声卡 CABLE Input：在微信/QQ/Discord 里把麦克风选成 CABLE Output 就能收到遥控器语音。",
+        "Goes into CABLE Input: pick CABLE Output as the mic in your app to receive voice.",
+      );
+    } else {
+      const fallbackName = devices[0] ?? L("系统默认设备", "default output device");
+      outNote.textContent = endpoints.installed
+        ? L(
+            `VB-CABLE 已安装，但当前没有可用的 CABLE Input（可能被禁用或驱动未就绪）。已临时改播到「${fallbackName}」：只有本机听得到，应用收不到语音。请检查设备管理器里的 CABLE Input / CABLE Output，或点「重新安装」。`,
+            `VB-CABLE is installed, but CABLE Input is not available right now (it may be disabled or the driver is not ready). Playback temporarily uses “${fallbackName}”: only you hear it, apps get no microphone input. Check CABLE Input / CABLE Output in Device Manager, or click Reinstall.`,
+          )
+        : L(
+            `未安装 VB-CABLE，遥控器语音送不进微信等应用。请点「下载安装」获取并运行官方驱动，安装完成后重启电脑。当前临时改播到「${fallbackName}」：只有本机听得到。`,
+            `VB-CABLE is not installed, so remote voice cannot reach apps such as WeChat. Click Download & install, run the official driver installer, then restart Windows. Playback temporarily uses “${fallbackName}”: only you hear it.`,
+          );
+    }
+    vadInstall.hidden = endpoints.installed && visibleCable;
+    vadInstall.textContent = endpoints.installed
+      ? L("重新安装", "Reinstall")
+      : L("下载安装", "Download & install");
   })();
+
+  vadInstall.addEventListener("click", () => {
+    void (async () => {
+      const previousLabel = vadInstall.textContent;
+      vadInstall.disabled = true;
+      vadInstall.textContent = L("正在下载…", "Downloading…");
+      vadNote.textContent = L(
+        "正在从 VB-Audio 官网下载 VB-CABLE 安装包（约 1.3 MB）…",
+        "Downloading the official VB-CABLE package from VB-Audio (about 1.3 MB)…",
+      );
+      try {
+        await invoke("kd_audio_install_cable");
+        vadNote.textContent = L(
+          "已启动 VB-CABLE 安装程序，请在安装窗口完成安装（需要管理员确认），完成后重启电脑。",
+          "The VB-CABLE installer has started. Finish it (administrator approval is required), then restart Windows.",
+        );
+      } catch (error) {
+        vadNote.textContent = L(
+          `下载或启动 VB-CABLE 安装程序失败：${String(error)}`,
+          `Failed to download or start the VB-CABLE installer: ${String(error)}`,
+        );
+      } finally {
+        vadInstall.disabled = false;
+        vadInstall.textContent = previousLabel;
+      }
+    })();
+  });
 
   host.querySelector("#vad-test")?.addEventListener("click", () => {
     void (async () => {

@@ -275,9 +275,9 @@ fn cable_render() -> Result<Option<(cpal::Device, String)>, String> {
         {
             return Ok(Some(devices.swap_remove(index)));
         }
-        // 远程桌面会话里看不到本地的 CABLE Input：退到系统默认播放设备，
-        // 至少能听到声音（只是应用拿不到麦克风输入）。
-        eprintln!("[voxline] CABLE Input 不可见，回退到默认播放设备");
+        // 当前没有可用的 CABLE Input（未安装、被禁用或驱动未就绪）：
+        // 临时退到普通播放设备，至少能听到声音（应用拿不到虚拟麦克风输入）。
+        eprintln!("[voxline] 未检测到可用的 CABLE Input，临时回退到普通播放设备");
     }
     Ok(devices.into_iter().next())
 }

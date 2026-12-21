@@ -813,6 +813,7 @@ pub fn run() {
             commands::kd_use_virtual_mic,
             commands::kd_audio_endpoints,
             commands::kd_output_devices,
+            commands::kd_audio_install_cable,
             commands::kd_open_mic_privacy,
             commands::kd_open_uninstall_settings,
             commands::kd_open_preset_url,
