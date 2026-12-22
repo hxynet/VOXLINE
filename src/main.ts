@@ -10,7 +10,6 @@ import { mountImeDialog } from "./pages/ime-dialog";
 import { refreshStandby } from "./lib/voice-service";
 import { L, lang, setLang, syncInstallerLanguage, t, watchLocalize } from "./i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { executeAction, type RawAction } from "./lib/executor";
 import { listen } from "@tauri-apps/api/event";
@@ -211,7 +210,6 @@ function renderShell(): void {
         <button class="tool lang" id="lang-toggle" title="${t("common.language")}">
           ${lang() === "zh" ? "中" : "EN"}
         </button>
-        <span class="nav-version" id="app-version">v0.1.0</span>
       </div>
     </nav>
     <div class="main">
@@ -400,14 +398,6 @@ function afterShell(): void {
   void refreshStandby();
 
   mountImeDialog(document.body);
-
-  // 版本号写进侧栏底部。
-  void getVersion()
-    .then((version) => {
-      const el = document.querySelector("#app-version");
-      if (el) el.textContent = `v${version}`;
-    })
-    .catch(() => undefined);
 
   const appWindow = getCurrentWindow();
   // 拖动：挂在 document 的捕获阶段，按「鼠标在窗口顶部 57px 内」判断。

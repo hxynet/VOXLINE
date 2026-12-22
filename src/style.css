@@ -3944,12 +3944,6 @@ html[data-mode="light"] .dev-canvas img {
   width: 100%;
 }
 
-.nav-version {
-  font-size: 9px;
-  letter-spacing: .06em;
-  color: var(--text-tertiary);
-}
-
 .nav-foot .tool-select {
   width: 52px;
   font-size: 10px;
