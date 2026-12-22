@@ -11,7 +11,7 @@ The screenshots were taken on v0.1.0; the update card is active from v0.2.0 onwa
 ## 1. Install and launch
 
 - **Requirements**: Windows 10 / 11 (64-bit) and a Bluetooth adapter.
-- **Installer**: `VOXLINE_0.2.8_x64-setup.exe` from [GitHub Releases](https://github.com/hxynet/VOXLINE/releases). It installs for the current user. On launch Windows asks for administrator approval: HID key filtering and direct HID collection access need an elevated process for the remote's Back, Volume and Mute keys to reach VOXLINE.
+- **Installer**: `VOXLINE_0.2.9_x64-setup.exe` from [GitHub Releases](https://github.com/hxynet/VOXLINE/releases). It installs for the current user. On launch Windows asks for administrator approval: HID key filtering and direct HID collection access need an elevated process for the remote's Back, Volume and Mute keys to reach VOXLINE.
 - **Launch**: open VOXLINE from the Start menu. The window is a fixed 880×720 with a custom title bar (drag the empty part of the title bar to move the window).
 - **Tray icon**: VOXLINE stays in the tray. While it is loading, the tray icon cycles through `(` → `((` → `((>` → `((>.` and switches back to the normal icon once the UI and the voice link are ready. Left-click opens the window; the right-click menu has **Open settings** and **Quit completely**.
 - **Data folder**: `%LOCALAPPDATA%\VOXLINE`. Settings, key bindings, app profiles, remote images and hotspots, scripts and the offline model live here. **The uninstaller does not delete it.**
@@ -35,7 +35,7 @@ The navigation is on the left, the current page on the right. Theme, language an
 | ① | Navigation | Device / Keys / Voice / Scripts / Devices |
 | ② | Theme | 12 colour schemes (6 light, 6 dark); opens the theme menu |
 | ③ | Language | Switches between Chinese and English immediately |
-| ④ | Version | v0.2.8 |
+| ④ | Version | v0.2.9 |
 | ⑤ | Minimize | Minimizes the window |
 | ⑥ | Close | With "Hide to tray" on, the window goes to the tray instead of quitting; keys and voice keep running in the background, so closing the window does not stop them |
 | ⑦ | Remote image | What the current device looks like |

@@ -68,19 +68,18 @@ FunctionEnd
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; Remember the installer language for VOXLINE's first window. Automatic
-  ; updates do not rewrite the user's in-app language choice.
-  ${If} $UpdateMode <> 1
-    StrCpy $R8 "zh"
-    ${If} $LANGUAGE == 1033
-      StrCpy $R8 "en"
-    ${EndIf}
-    ClearErrors
-    FileOpen $R7 "$INSTDIR\installer-language.txt" w
-    ${IfNot} ${Errors}
-      FileWrite $R7 "$R8"
-      FileClose $R7
-    ${EndIf}
+  ; Remember the installer language for VOXLINE's first window. The app ignores
+  ; this file if the user already chose a language in-app, so updates never
+  ; override an explicit in-app choice.
+  StrCpy $R8 "zh"
+  ${If} $LANGUAGE == 1033
+    StrCpy $R8 "en"
+  ${EndIf}
+  ClearErrors
+  FileOpen $R7 "$INSTDIR\installer-language.txt" w
+  ${IfNot} ${Errors}
+    FileWrite $R7 "$R8"
+    FileClose $R7
   ${EndIf}
 
   ${If} $VoxInstallVad == 1
