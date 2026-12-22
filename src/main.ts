@@ -8,7 +8,7 @@ import { mountSimulatorWindow } from "./pages/simulator";
 import { mountDevices } from "./pages/devices";
 import { mountImeDialog } from "./pages/ime-dialog";
 import { refreshStandby } from "./lib/voice-service";
-import { L, lang, setLang, t, watchLocalize } from "./i18n";
+import { L, lang, setLang, syncInstallerLanguage, t, watchLocalize } from "./i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
@@ -168,6 +168,7 @@ void listen<{ key: string; action: RawAction }>("kd-run-action", ({ payload }) =
 if (new URLSearchParams(location.search).has("sim")) {
   mountSimulatorWindow(app);
 } else {
+  await syncInstallerLanguage();
   renderShell();
 }
 

@@ -45,6 +45,20 @@ function read(): Lang {
 
 let current: Lang = read();
 
+/** 首次安装/手动重装时采用安装器中选择的语言；不覆盖应用内已经保存的手动选择。 */
+export async function syncInstallerLanguage(): Promise<void> {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(KEY);
+  } catch {
+    // localStorage 不可用时仍可消费安装器选择。
+  }
+  const preferred = await invoke<string | null>("kd_take_installer_language").catch(() => null);
+  if (saved !== "en" && saved !== "zh" && (preferred === "en" || preferred === "zh")) {
+    setLang(preferred);
+  }
+}
+
 export function lang(): Lang {
   return current;
 }

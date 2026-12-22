@@ -989,6 +989,19 @@ pub(crate) fn kd_output_devices() -> serde_json::Value {
     serde_json::json!(crate::voice_audio::output_devices())
 }
 
+/// 安装器选择的默认界面语言。只读取并消费一次；应用内已有用户手动选择时前端会忽略它。
+#[tauri::command]
+pub(crate) fn kd_take_installer_language() -> Option<String> {
+    let path = local_root().join("installer-language.txt");
+    let raw = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "en" => Some("en".into()),
+        "zh" => Some("zh".into()),
+        _ => None,
+    }
+}
+
 /// 在卸载表里找匹配关键字的程序，返回名字和卸载命令。
 /// Windows 的「应用和功能」没有带参数的搜索接口，直接定位卸载程序更省事。
 #[tauri::command]
