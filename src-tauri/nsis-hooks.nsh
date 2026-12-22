@@ -1,6 +1,5 @@
-; Included by Tauri's NSIS template before the standard pages and before the
-; per-language language files. Everything here is prefixed with VOXLINE/Vox to
-; avoid colliding with symbols in the generated installer.
+; Included by Tauri's NSIS template before the standard pages and language
+; files. Prefix every symbol with VOXLINE/Vox to avoid template collisions.
 !include "nsDialogs.nsh"
 
 Var VoxVadCheckbox
@@ -12,7 +11,12 @@ Page custom VoxOptionsPageCreate VoxOptionsPageLeave
 
 Function VoxOptionsPageCreate
   IfSilent VoxOptionsSkip
-  ${If} $PassiveMode == 1
+  ; The generated template declares its own variables after this include, so
+  ; inspect the command line via NSIS registers instead of $PassiveMode.
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/P" $R1
+  ${IfNot} ${Errors}
     Abort
   ${EndIf}
 
@@ -49,18 +53,26 @@ Function VoxOptionsPageLeave
   ${NSD_GetState} $VoxVadCheckbox $VoxInstallVad
 FunctionEnd
 
-; Stop every running VOXLINE process before the installer tries to overwrite
-; files. The elevated tap helper is a child of voxline.exe and normally
-; survives a forced exit of its parent, which used to leave
-; voxline-tap-helper.exe locked during upgrades. The helper script asks for
-; administrator approval when needed because the running app is elevated.
+; Stop every running VOXLINE process before the installer overwrites files.
+; The helper is elevated, so taskkill itself needs an elevated child process.
 !macro VOXLINE_STOP_RUNNING_PROCESSES
   DetailPrint "Stopping running VOXLINE processes..."
   InitPluginsDir
-  File "/oname=$PLUGINSDIR\voxline-stop.ps1" "${TAURIDIR}\nsis-stop-voxline.ps1"
+  FileOpen $R5 "$PLUGINSDIR\voxline-stop.ps1" w
+  FileWrite $R5 "$$ErrorActionPreference = 'SilentlyContinue'$\r$\n"
+  FileWrite $R5 "$$names = 'voxline','voxline-overlay','voxline-tap-helper','voxline-asr'$\r$\n"
+  FileWrite $R5 "$$running = Get-Process -Name $$names -ErrorAction SilentlyContinue$\r$\n"
+  FileWrite $R5 "if (-not $$running) { exit 0 }$\r$\n"
+  FileWrite $R5 "$$inner = $\"foreach (`$$n in 'voxline-tap-helper.exe','voxline-overlay.exe','voxline-asr.exe','voxline.exe') { & taskkill.exe /F /IM `$$n /T *> `$$null }; exit 0$\"$\r$\n"
+  FileWrite $R5 "$$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($$inner))$\r$\n"
+  FileWrite $R5 "try {$\r$\n"
+  FileWrite $R5 "  Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',$$encoded) -ErrorAction Stop$\r$\n"
+  FileWrite $R5 "  exit 0$\r$\n"
+  FileWrite $R5 "} catch { exit 1 }$\r$\n"
+  FileClose $R5
   nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\voxline-stop.ps1"'
   Pop $R9
-  Sleep 600
+  Sleep 700
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
@@ -85,7 +97,21 @@ FunctionEnd
   ${If} $VoxInstallVad == 1
     DetailPrint "Downloading the official VB-CABLE package and opening its installer..."
     InitPluginsDir
-    File "/oname=$PLUGINSDIR\voxline-vbcable.ps1" "${TAURIDIR}\nsis-install-vbcable.ps1"
+    FileOpen $R5 "$PLUGINSDIR\voxline-vbcable.ps1" w
+    FileWrite $R5 "$$ErrorActionPreference = 'Stop'$\r$\n"
+    FileWrite $R5 "$$dir = Join-Path $$env:TEMP 'VOXLINE-vbcable-install'$\r$\n"
+    FileWrite $R5 "New-Item -ItemType Directory -Force -Path $$dir | Out-Null$\r$\n"
+    FileWrite $R5 "$$zip = Join-Path $$dir 'VBCABLE_Driver_Pack46.zip'$\r$\n"
+    FileWrite $R5 "& curl.exe -L --fail --silent --show-error --max-time 300 -o $$zip 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip'$\r$\n"
+    FileWrite $R5 "if ($$LASTEXITCODE -ne 0) { exit 20 }$\r$\n"
+    FileWrite $R5 "try { Expand-Archive -LiteralPath $$zip -DestinationPath $$dir -Force } catch { exit 21 }$\r$\n"
+    FileWrite $R5 "$$setup = Join-Path $$dir 'VBCABLE_Setup_x64.exe'$\r$\n"
+    FileWrite $R5 "if (-not (Test-Path -LiteralPath $$setup)) { exit 22 }$\r$\n"
+    FileWrite $R5 "try {$\r$\n"
+    FileWrite $R5 "  $$process = Start-Process -FilePath $$setup -WorkingDirectory $$dir -Verb RunAs -Wait -PassThru -ErrorAction Stop$\r$\n"
+    FileWrite $R5 "  exit $$process.ExitCode$\r$\n"
+    FileWrite $R5 "} catch { exit 23 }$\r$\n"
+    FileClose $R5
     nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\voxline-vbcable.ps1"'
     Pop $R6
     ${If} $R6 != 0
