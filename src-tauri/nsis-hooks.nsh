@@ -2,6 +2,11 @@
 ; files. Prefix every symbol with VOXLINE/Vox to avoid template collisions.
 !include "nsDialogs.nsh"
 
+; NSIS remembers the last installer language in the registry and normally
+; suppresses the language dialog when that value exists. Always show it so an
+; upgrade (and a reinstall on a machine used before) can choose again.
+!define MUI_LANGDLL_ALWAYSSHOW
+
 Var VoxVadCheckbox
 Var VoxInstallVad
 
@@ -20,7 +25,6 @@ Function VoxOptionsPageCreate
     Abort
   ${EndIf}
 
-  !insertmacro MUI_HEADER_TEXT "Installer options" "VOXLINE"
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
@@ -28,6 +32,7 @@ Function VoxOptionsPageCreate
   ${EndIf}
 
   ${If} $LANGUAGE == 1033
+    !insertmacro MUI_HEADER_TEXT "Installer options" "VOXLINE"
     ${NSD_CreateLabel} 0 0 100% 16u "Optional components"
     Pop $1
     ${NSD_CreateLabel} 0 23u 100% 27u "VOXLINE works without a virtual audio cable.$\r$\nVB-CABLE is only needed when your remote control has a voice key and you want to use its microphone in other apps."
@@ -35,6 +40,7 @@ Function VoxOptionsPageCreate
     ${NSD_CreateCheckbox} 0 57u 100% 12u "Also download and run the official VB-CABLE installer"
     Pop $VoxVadCheckbox
   ${Else}
+    !insertmacro MUI_HEADER_TEXT "安装选项" "VOXLINE"
     ${NSD_CreateLabel} 0 0 100% 16u "可选组件"
     Pop $1
     ${NSD_CreateLabel} 0 23u 100% 27u "VOXLINE 不安装虚拟声卡也可以使用。$\r$\n只有遥控器带有语音键，并且需要在其他应用中使用遥控器麦克风时，才需要安装 VB-CABLE。"
