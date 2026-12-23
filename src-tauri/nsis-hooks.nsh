@@ -86,9 +86,9 @@ FunctionEnd
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; Remember the installer language for VOXLINE's first window. The app ignores
-  ; this file if the user already chose a language in-app, so updates never
-  ; override an explicit in-app choice.
+  ; Remember the installer language for VOXLINE's first window. The installer
+  ; always asks for a language, so its explicit selection becomes the default
+  ; app language after installation or upgrade.
   StrCpy $R8 "zh"
   ${If} $LANGUAGE == 1033
     StrCpy $R8 "en"

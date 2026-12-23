@@ -55,7 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
-            - Forces the NSIS language chooser to appear even when Windows has a remembered installer language from an earlier version. The custom installer-options page title and text now follow the selected language.
+            - Forces the NSIS language chooser to appear even when Windows has a remembered installer language from an earlier version. The custom installer-options page title and text now follow the selected language. The language explicitly selected in the installer becomes the app UI language after installation, even if an older in-app selection was saved.
             - Repairs launch at login by automatically creating the highest-privilege VOXLINE logon task when the app starts elevated and removing the legacy Run entry, which could not start an administrator-required executable silently.
             - Makes the recording animation overlay click-through (WS_EX_TRANSPARENT plus HTTRANSPARENT), so its bottom-center area no longer blocks mouse clicks. Titlebar dragging also releases capture if the left button was already released.
             - Removes the duplicate version number from the bottom-left sidebar; the version remains available in the upgrade/settings area.
@@ -71,7 +71,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
-            - 即使注册表保存了以前安装器使用的语言，也会重新显示 NSIS 中英文语言选择；自定义安装选项页的标题和文字会跟随所选语言。
+            - 即使注册表保存了以前安装器使用的语言，也会重新显示 NSIS 中英文语言选择；自定义安装选项页的标题和文字会跟随所选语言；安装器中选择的语言会作为安装后的默认界面语言，覆盖之前保存的旧语言选择。
             - 修复重启后没有开机自启：提升权限启动时自动补建最高权限的 VOXLINE 登录计划任务，并清理旧版无法静默启动管理员程序的 Run 项。
             - 修复录音动效浮层拦截鼠标：加入 WS_EX_TRANSPARENT 和 HTTRANSPARENT 命中穿透，底部中央不再吞掉点击；标题栏拖动在左键已松开时也会立即释放鼠标捕获。
             - 移除左下角重复的版本号，版本信息只保留在升级/设置区域。
