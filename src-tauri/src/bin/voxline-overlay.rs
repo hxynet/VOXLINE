@@ -22,8 +22,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetDesktopWindow,
     GetMessageW, GetWindowRect, PostQuitMessage, RegisterClassW, SetTimer, ShowWindow,
     TranslateMessage, UpdateLayeredWindow, HWND_TOPMOST, MSG, SW_HIDE, SW_SHOW, ULW_ALPHA,
-    WM_CREATE, WM_DESTROY, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    WM_CREATE, WM_DESTROY, WM_MOUSEACTIVATE, WM_NCHITTEST, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    HTTRANSPARENT, MA_NOACTIVATE,
 };
 
 const SHOW_MSG: u32 = 0x8001;
@@ -289,6 +290,11 @@ unsafe extern "system" fn wndproc(
     lparam: LPARAM,
 ) -> LRESULT {
     match msg {
+        // 浮层只是录音动效，绝不能截获点击。透明分层窗口在部分 Windows
+        // 版本里仍会参与命中测试，所以同时设置 WS_EX_TRANSPARENT 并明确
+        // 返回 HTTRANSPARENT，鼠标事件继续传给下面的窗口。
+        WM_NCHITTEST => HTTRANSPARENT as isize,
+        WM_MOUSEACTIVATE => MA_NOACTIVATE as isize,
         WM_CREATE => {
             SetTimer(hwnd, TIMER_ID, 50, None);
             0
@@ -372,7 +378,7 @@ fn main() {
         RegisterClassW(&wc);
 
         let hwnd = CreateWindowExW(
-            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT,
             class_name.as_ptr(),
             wide("voxline-overlay").as_ptr(),
             WS_POPUP,

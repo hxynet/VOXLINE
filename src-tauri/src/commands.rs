@@ -386,6 +386,24 @@ static AUTOSTART_CACHE: std::sync::Mutex<Option<bool>> = std::sync::Mutex::new(N
 
 /// 启动时预热缓存，设备页首屏不用等注册表查询。
 pub(crate) fn warm_autostart_cache() {
+    // 旧版本可能在管理员清单生效之前只写进了 Run 键。那条启动项对
+    // requireAdministrator 的 exe 无法在登录时静默启动。现在主进程已经是
+    // 提升权限的，如果用户开着开机自启就补建最高权限的登录任务，并清掉
+    // 旧的 Run 键；以后更新、重启都继续使用这个任务。
+    let wants_autostart = kd_get_app_settings()
+        .get("launchAtLogin")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false);
+    if wants_autostart && !task_exists() {
+        if let Ok(exe) = current_exe() {
+            if create_logon_task(&exe.display().to_string()) {
+                let _ = std::process::Command::new("reg")
+                    .args(["delete", AUTOSTART_KEY, "/v", AUTOSTART_NAME, "/f"])
+                    .creation_flags(crate::platform::NO_CONSOLE)
+                    .status();
+            }
+        }
+    }
     let value = read_autostart_state();
     if let Ok(mut cache) = AUTOSTART_CACHE.lock() {
         *cache = Some(value);

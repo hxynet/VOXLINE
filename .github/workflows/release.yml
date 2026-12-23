@@ -55,6 +55,8 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - Repairs launch at login by automatically creating the highest-privilege VOXLINE logon task when the app starts elevated and removing the legacy Run entry, which could not start an administrator-required executable silently.
+            - Makes the recording animation overlay click-through (WS_EX_TRANSPARENT plus HTTRANSPARENT), so its bottom-center area no longer blocks mouse clicks. Titlebar dragging also releases capture if the left button was already released.
             - Removes the duplicate version number from the bottom-left sidebar; the version remains available in the upgrade/settings area.
             - The installer starts with an English-default language selector and applies the chosen language to VOXLINE on first launch. An optional VB-CABLE checkbox explains that the virtual audio driver is only needed when the remote has a voice key; when selected, setup downloads the official package and opens the vendor installer. In-app updates use the same full installer UI, so these choices are shown when upgrading as well.
             - The NSIS installer now stops running VOXLINE processes (including the elevated tap helper and overlay) with administrator approval before replacing files, so upgrades no longer fail with “unable to open file for writing”.
@@ -68,6 +70,8 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - 修复重启后没有开机自启：提升权限启动时自动补建最高权限的 VOXLINE 登录计划任务，并清理旧版无法静默启动管理员程序的 Run 项。
+            - 修复录音动效浮层拦截鼠标：加入 WS_EX_TRANSPARENT 和 HTTRANSPARENT 命中穿透，底部中央不再吞掉点击；标题栏拖动在左键已松开时也会立即释放鼠标捕获。
             - 移除左下角重复的版本号，版本信息只保留在升级/设置区域。
             - 安装器开头会显示默认英文的语言选择页，并让首次启动的 VOXLINE 沿用所选语言。新增可选的 VB-CABLE 复选框，明确说明只有遥控器带语音键时才需要；勾选后安装器会下载官方包并打开厂商安装程序。应用内更新也会显示同样的完整安装界面，升级时同样可以选择。
             - NSIS 安装包现在会在覆盖文件前先以管理员权限结束正在运行的 VOXLINE 进程（包括 Tap 辅助进程和 overlay），避免升级时出现“无法打开要写入的文件”。
