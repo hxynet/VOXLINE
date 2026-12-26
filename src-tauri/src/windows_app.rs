@@ -88,18 +88,10 @@ unsafe extern "system" fn titlebar_wndproc(
     lparam: isize,
 ) -> isize {
     use windows_sys::Win32::Foundation::POINT;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CallWindowProcW, GetCursorPos, SetWindowPos, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
         WM_CANCELMODE, WM_CAPTURECHANGED, WM_LBUTTONUP, WM_MOUSEMOVE,
     };
-    if DRAGGING {
-        // 抬起消息若因为窗口切换或系统卡顿丢失，不能一直持有鼠标捕获。
-        // 下一个消息到达时以物理左键状态兜底释放，避免桌面点击被旧拖动截走。
-        if (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 == 0 {
-            end_drag();
-        }
-    }
     if DRAGGING {
         match message {
             WM_MOUSEMOVE => {

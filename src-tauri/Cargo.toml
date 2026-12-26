@@ -1,6 +1,6 @@
 [package]
 name = "voxline"
-version = "0.2.13"
+version = "0.2.14"
 description = "VOXLINE：把蓝牙遥控器映射成按键和语音输入"
 edition = "2021"
 rust-version = "1.94"
