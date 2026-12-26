@@ -1,5 +1,5 @@
-import { getVersion } from "@tauri-apps/api/app";
-import { check, type Update } from "@tauri-apps/plugin-updater";
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type UpdatePhase =
   | "idle"
@@ -23,7 +23,7 @@ export interface UpdateState {
   failedAction: "check" | "install" | null;
 }
 
-let state: UpdateState = {
+const EMPTY: UpdateState = {
   phase: "idle",
   currentVersion: null,
   latestVersion: null,
@@ -35,13 +35,14 @@ let state: UpdateState = {
   failedAction: null,
 };
 
-let pendingUpdate: Update | null = null;
+let state: UpdateState = { ...EMPTY };
 let busy = false;
-let versionRequest: Promise<void> | null = null;
+let eventBridge: Promise<UnlistenFn> | null = null;
 const listeners = new Set<() => void>();
 
-function publish(patch: Partial<UpdateState>): void {
-  state = { ...state, ...patch };
+function replace(next: UpdateState): void {
+  // Rust is the single source of truth for phase, version, progress and errors.
+  state = { ...EMPTY, ...next };
   for (const listener of listeners)
     listener();
 }
@@ -58,29 +59,36 @@ function errorText(error: unknown): string {
   }
 }
 
-async function releasePendingUpdate(): Promise<void> {
-  const old = pendingUpdate;
-  pendingUpdate = null;
-  if (!old)
+/**
+ * Rust checks updates on every startup and emits this event. Keep one event
+ * bridge for the module lifetime; the cached Rust state covers any event that
+ * was emitted before the webview registered its listener.
+ */
+function ensureEventBridge(): void {
+  if (eventBridge)
     return;
+  eventBridge = listen<UpdateState>("kd-update-state", (event) => {
+    replace(event.payload);
+  });
+  void eventBridge.catch(() => {
+    eventBridge = null;
+  });
+}
+
+async function refreshState(): Promise<void> {
   try {
-    await old.close();
+    const next = await invoke<UpdateState>("kd_update_state");
+    replace(next);
   } catch {
-    // Already consumed or closed by an installer hand-off.
+    // Browser preview or a closing webview: leave the last known state intact.
   }
 }
 
-/** Read the running version once for the card's initial "current version" label. */
-export function ensureUpdaterVersion(): Promise<void> {
-  if (state.currentVersion || versionRequest)
-    return versionRequest ?? Promise.resolve();
-  versionRequest = getVersion()
-    .then((version) => publish({ currentVersion: version }))
-    .catch(() => undefined)
-    .finally(() => {
-      versionRequest = null;
-    });
-  return versionRequest;
+ensureEventBridge();
+
+/** Read the Rust-side state; the current version is supplied by the backend. */
+export async function ensureUpdaterVersion(): Promise<void> {
+  await refreshState();
 }
 
 export function getUpdateState(): Readonly<UpdateState> {
@@ -95,16 +103,16 @@ export function subscribeUpdates(listener: () => void): () => void {
 }
 
 /**
- * Ask the configured GitHub Releases endpoint for a newer signed build.
- * The Tauri updater plugin compares SemVer versions and verifies the
- * signature before an installer is allowed to run.
+ * Manual check. The actual version check lives in Rust (`app_update.rs`).
+ * Startup automatically calls the same Rust routine in the background.
  */
 export async function checkForUpdates(): Promise<void> {
   if (busy)
     return;
   busy = true;
-  await releasePendingUpdate();
-  publish({
+  ensureEventBridge();
+  replace({
+    ...state,
     phase: "checking",
     latestVersion: null,
     publishedAt: null,
@@ -115,45 +123,26 @@ export async function checkForUpdates(): Promise<void> {
     failedAction: null,
   });
   try {
-    const [currentVersion, update] = await Promise.all([
-      state.currentVersion ? Promise.resolve(state.currentVersion) : getVersion().catch(() => null),
-      check({ timeout: 30_000 }),
-    ]);
-    if (currentVersion)
-      publish({ currentVersion });
-    if (update) {
-      pendingUpdate = update;
-      publish({
-        phase: "available",
-        currentVersion: update.currentVersion,
-        latestVersion: update.version,
-        publishedAt: update.date ?? null,
-        notes: update.body?.trim() || null,
-      });
-    } else {
-      publish({ phase: "up-to-date", latestVersion: currentVersion });
-    }
+    await invoke("kd_update_check");
+    await refreshState();
   } catch (error) {
-    publish({ phase: "error", error: errorText(error), failedAction: "check" });
+    replace({ ...state, phase: "error", error: errorText(error), failedAction: "check" });
   } finally {
     busy = false;
   }
 }
 
 /**
- * Download and install the pending update. On Windows the updater exits the
- * app, runs the NSIS installer, and the installer starts the new version.
+ * Download, verify and install through the Rust updater. On Windows the
+ * backend exits after handing the signed installer to the new version.
  */
 export async function installUpdate(): Promise<void> {
   if (busy)
     return;
-  const update = pendingUpdate;
-  if (!update) {
-    await checkForUpdates();
-    return;
-  }
   busy = true;
-  publish({
+  ensureEventBridge();
+  replace({
+    ...state,
     phase: "downloading",
     downloadedBytes: 0,
     totalBytes: null,
@@ -161,23 +150,14 @@ export async function installUpdate(): Promise<void> {
     failedAction: null,
   });
   try {
-    await update.downloadAndInstall(
-      (event) => {
-        if (event.event === "Started") {
-          publish({ totalBytes: event.data.contentLength ?? null });
-        } else if (event.event === "Progress") {
-          publish({ downloadedBytes: state.downloadedBytes + event.data.chunkLength });
-        } else if (event.event === "Finished") {
-          publish({ phase: "installing" });
-        }
-      },
-      { timeout: 30 * 60 * 1000 },
-    );
-    // The app normally exits during install on Windows. If execution reaches
-    // this point, the installer has been handed off and the UI stays busy.
-    publish({ phase: "installing" });
+    await invoke("kd_update_install");
+    await refreshState();
+    // A successful Windows hand-off normally exits the process in Rust. If the
+    // command returned because there was nothing to install, keep that state.
+    if (state.phase === "downloading")
+      replace({ ...state, phase: "installing" });
   } catch (error) {
-    publish({ phase: "error", error: errorText(error), failedAction: "install" });
+    replace({ ...state, phase: "error", error: errorText(error), failedAction: "install" });
   } finally {
     busy = false;
   }
@@ -187,7 +167,7 @@ export async function installUpdate(): Promise<void> {
 export async function activateUpdateAction(): Promise<void> {
   if (state.phase === "available")
     return installUpdate();
-  if (state.phase === "error" && state.failedAction === "install" && pendingUpdate)
+  if (state.phase === "error" && state.failedAction === "install")
     return installUpdate();
   return checkForUpdates();
 }

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 use crate::{
-    app_icons, app_profiles, asr, audio_defaults, commands, device_input, hid_collection, ime,
+    app_icons, app_profiles, app_update, asr, audio_defaults, commands, device_input, hid_collection, ime,
     key_dispatch, key_shield, overlay, platform, system_mic, uia, uia_probe, voice, voice_audio,
     voice_detect, voice_detect_cmds, voice_diagnostics, voice_gatt, voice_hid, voice_mute,
 };
@@ -653,6 +653,7 @@ pub fn run() {
         .setup(|app| {
             // 托盘最早建出来：加载期间先转圈，等前端首屏就绪再换正常图标。
             install_tray(app)?;
+            crate::app_update::initialize(app.handle().clone());
             std::thread::spawn(crate::commands::warm_autostart_cache);
         // 清掉上次异常退出可能残留的修饰键（会影响输入法中英文状态）。
         std::thread::spawn(|| {
@@ -719,6 +720,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             kd_set_language,
             kd_app_ready,
+            app_update::kd_update_state,
+            app_update::kd_update_check,
+            app_update::kd_update_install,
             commands::read_bindings,
             commands::kd_send_keys,
             commands::kd_model_id,

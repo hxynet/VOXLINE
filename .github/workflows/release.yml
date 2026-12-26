@@ -55,6 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - Update checking now lives in Rust and runs automatically once after every app startup (about 1.2 seconds after launch). The updates card still lets you manually recheck, download, verify and install; manual updates share the same Rust state.
             - Fixes the regression where the main window could not be dragged by its titlebar: removes the over-eager left-button polling introduced in 0.2.12. The recording overlay remains mouse click-through.
             - Forces the NSIS language chooser to appear even when Windows has a remembered installer language from an earlier version. The custom installer-options page title and text now follow the selected language. The language explicitly selected in the installer becomes the app UI language after installation, even if an older in-app selection was saved.
             - Repairs launch at login by automatically creating the highest-privilege VOXLINE logon task when the app starts elevated and removing the legacy Run entry, which could not start an administrator-required executable silently.
@@ -72,6 +73,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - 版本检查迁移到 Rust 侧，并在每次启动后自动执行一次（启动约 1.2 秒后）；更新卡片仍可手动重新检查、下载、校验并安装，所有状态由 Rust 统一提供。
             - 修复按住标题栏无法拖动主窗口的回归：移除 0.2.12 中加入的过早左键状态检查；录音浮层仍保持鼠标穿透。
             - 即使注册表保存了以前安装器使用的语言，也会重新显示 NSIS 中英文语言选择；自定义安装选项页的标题和文字会跟随所选语言；安装器中选择的语言会作为安装后的默认界面语言，覆盖之前保存的旧语言选择。
             - 修复重启后没有开机自启：提升权限启动时自动补建最高权限的 VOXLINE 登录计划任务，并清理旧版无法静默启动管理员程序的 Run 项。

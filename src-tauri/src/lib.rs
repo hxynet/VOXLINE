@@ -15,6 +15,8 @@ mod audio_defaults;
 #[cfg(windows)]
 mod app_profiles;
 #[cfg(windows)]
+mod app_update;
+#[cfg(windows)]
 mod asr;
 #[cfg(windows)]
 mod asr_mic;
