@@ -29,6 +29,8 @@ static mut MAIN_WINDOW: *mut core::ffi::c_void = std::ptr::null_mut();
 static mut DRAGGING: bool = false;
 static mut DRAG_CURSOR: (i32, i32) = (0, 0);
 static mut DRAG_WINDOW: (i32, i32) = (0, 0);
+/// 拖动开始后由主窗口定时检查物理左键，防止抬起消息丢失时永久持有鼠标捕获。
+const DRAG_WATCHDOG_TIMER: usize = 0x564c;
 
 /// 窗口当前的缩放比例（物理像素 / CSS 像素）；取不到时按 100% 算。
 fn dpi_scale(hwnd: *mut core::ffi::c_void) -> f64 {
@@ -57,7 +59,9 @@ fn dpi_scale(hwnd: *mut core::ffi::c_void) -> f64 {
 pub(crate) unsafe fn begin_drag(main: *mut core::ffi::c_void) {
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, SetCapture, VK_LBUTTON};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, GetWindowRect, SetTimer,
+    };
 
     // 鼠标已经松开就别开始：这条按下消息可能是主线程忙的时候攒下来的。
     if (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 == 0 {
@@ -71,12 +75,20 @@ pub(crate) unsafe fn begin_drag(main: *mut core::ffi::c_void) {
     DRAG_WINDOW = (rect.left, rect.top);
     DRAGGING = true;
     SetCapture(main);
+    // 这里只启动定时器，不在按下/捕获后的第一条消息里判断键状态：那条路径曾把
+    // 捕获后的正常消息误判成已松手，导致标题栏又完全拖不动。50ms 后若左键确实
+    // 已松开（抬起消息丢了、窗口切走等），由 WM_TIMER 兜底结束捕获。
+    SetTimer(main, DRAG_WATCHDOG_TIMER, 50, None);
 }
 
 unsafe fn end_drag() {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+    use windows_sys::Win32::UI::WindowsAndMessaging::KillTimer;
     if DRAGGING {
         DRAGGING = false;
+        if !MAIN_WINDOW.is_null() {
+            KillTimer(MAIN_WINDOW, DRAG_WATCHDOG_TIMER);
+        }
         ReleaseCapture();
     }
 }
@@ -88,12 +100,21 @@ unsafe extern "system" fn titlebar_wndproc(
     lparam: isize,
 ) -> isize {
     use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CallWindowProcW, GetCursorPos, SetWindowPos, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
-        WM_CANCELMODE, WM_CAPTURECHANGED, WM_LBUTTONUP, WM_MOUSEMOVE,
+        WM_CANCELMODE, WM_CAPTURECHANGED, WM_LBUTTONUP, WM_MOUSEMOVE, WM_TIMER,
     };
     if DRAGGING {
         match message {
+            WM_TIMER if wparam == DRAG_WATCHDOG_TIMER => {
+                // Asynchronous button state does not depend on receiving WM_LBUTTONUP.
+                // This timer only runs after the drag is already established.
+                if (GetAsyncKeyState(VK_LBUTTON as i32) as u16) & 0x8000 == 0 {
+                    end_drag();
+                }
+                return 0;
+            }
             WM_MOUSEMOVE => {
                 let mut cursor = POINT { x: 0, y: 0 };
                 GetCursorPos(&mut cursor);
