@@ -28,6 +28,8 @@ interface DeviceHotspot {
   start?: number;
   end?: number;
   usage?: number;
+  /** 直读 HID 报告时自动识别的 Usage Page（如 0x0C = Consumer Control）。 */
+  usage_page?: number;
   /** 键名（写入 key_bindings 用的 id），默认等于 id。 */
   key?: string;
   /** 图标：任意单字/表情，画在热点中心。 */
@@ -96,14 +98,30 @@ function channelLabel(source?: string): string {
           : "";
 }
 
+/** 标准 HID Usage Page 的名称；用于展示录制时自动识别出的信号类型。 */
+function hidUsagePageLabel(page: number): string {
+  const names: Record<number, string> = {
+    0x01: "Generic Desktop",
+    0x07: "Keyboard/Keypad",
+    0x09: "Button",
+    0x0b: "Telephony",
+    0x0c: "Consumer Control",
+  };
+  const hex = page.toString(16).toUpperCase().padStart(2, "0");
+  return `${names[page] ?? "Usage Page"}（0x${hex}）`;
+}
+
 function describeSignal(hotspot: DeviceHotspot): string {
   const channel = channelLabel(hotspot.source);
   if (hotspot.recorded) {
+    const page = hotspot.usage_page === undefined
+      ? ""
+      : ` ${hidUsagePageLabel(Number(hotspot.usage_page))}`;
     return hotspot.signal === "atvv"
       ? L(`已录制：ATVV 语音键事件${channel}`, `Recorded: ATVV voice key event${channel}`)
       : L(
-          `已录制：HID usage 0x${Number(hotspot.usage ?? 0).toString(16).toUpperCase()}${channel}`,
-          `Recorded: HID usage 0x${Number(hotspot.usage ?? 0).toString(16).toUpperCase()}${channel}`,
+          `已录制：HID${page} usage 0x${Number(hotspot.usage ?? 0).toString(16).toUpperCase()}${channel}`,
+          `Recorded: HID${page} usage 0x${Number(hotspot.usage ?? 0).toString(16).toUpperCase()}${channel}`,
         );
   }
   if (hotspot.signal === "atvv")
@@ -240,6 +258,7 @@ export function mountDevices(host: HTMLElement): () => void {
     signal: "hid" | "atvv",
     usage?: number,
     source?: "usage" | "vk" | "index" | "atvv",
+    usagePage?: number,
   ): void {
     hotspot.recorded = true;
     hotspot.signal = signal;
@@ -247,6 +266,11 @@ export function mountDevices(host: HTMLElement): () => void {
     hotspot.role = "normal";
     if (source) (hotspot as DeviceHotspot & { source?: string }).source = source;
     if (signal === "hid" && Number.isFinite(usage ?? NaN)) hotspot.usage = Number(usage);
+    if (signal === "hid" && source === "usage" && Number.isFinite(usagePage ?? NaN)) {
+      hotspot.usage_page = Number(usagePage);
+    } else {
+      delete hotspot.usage_page;
+    }
     // 映射键跟着录制到的信号走（改名 / 改坐标都不影响它）。
     const derivedKey = deriveSignalKey(signal, Number(usage ?? NaN));
     if (derivedKey) hotspot.key = derivedKey;
@@ -254,8 +278,8 @@ export function mountDevices(host: HTMLElement): () => void {
       signal === "atvv"
         ? L(`录制成功：ATVV 语音键事件${channelLabel(source)}`, `Recorded: ATVV voice key event${channelLabel(source)}`)
         : L(
-            `录制成功：HID usage 0x${Number(usage ?? 0).toString(16).toUpperCase()}${channelLabel(source)}`,
-            `Recorded: HID usage 0x${Number(usage ?? 0).toString(16).toUpperCase()}${channelLabel(source)}`,
+            `录制成功：HID${source === "usage" && Number.isFinite(usagePage ?? NaN) ? " " + hidUsagePageLabel(Number(usagePage)) : ""} usage 0x${Number(usage ?? 0).toString(16).toUpperCase()}${channelLabel(source)}`,
+            `Recorded: HID${source === "usage" && Number.isFinite(usagePage ?? NaN) ? " " + hidUsagePageLabel(Number(usagePage)) : ""} usage 0x${Number(usage ?? 0).toString(16).toUpperCase()}${channelLabel(source)}`,
           );
     persist();
   }
@@ -264,6 +288,7 @@ export function mountDevices(host: HTMLElement): () => void {
   interface RecordCandidate {
     signal: "hid" | "atvv";
     usage?: number;
+    page?: number;
     source: "usage" | "vk" | "index" | "atvv";
   }
   let recordCandidates: RecordCandidate[] = [];
@@ -280,15 +305,17 @@ export function mountDevices(host: HTMLElement): () => void {
     capture: UnifiedCapture,
     usage: number,
     source: "usage" | "vk" | "index",
+    page?: number,
   ): void {
     if (capture.usage === undefined || preferSignal(capture.source, source)) {
       capture.usage = usage;
       capture.source = source;
+      if (source === "usage" && Number.isFinite(page ?? NaN)) capture.page = Number(page);
     }
   }
 
   function candidateKey(candidate: RecordCandidate): string {
-    return `${candidate.signal}:${candidate.source}:${candidate.usage ?? ""}`;
+    return `${candidate.signal}:${candidate.source}:${candidate.page ?? ""}:${candidate.usage ?? ""}`;
   }
 
   /** 本次录制是否已经尝试识别型号。 */
@@ -434,6 +461,7 @@ export function mountDevices(host: HTMLElement): () => void {
         hex?: string;
         index?: number;
         usage?: number;
+        page?: number;
       }>("kd-signal-raw", (event) => {
         const payload = event.payload;
         if (payload.kind === "usage") {
@@ -442,11 +470,12 @@ export function mountDevices(host: HTMLElement): () => void {
             pendingVk = null;
           }
           const usage = Number(payload.usage ?? 0);
-          if (payload.down) noteCandidate({ signal: "hid", usage, source: "usage" });
+          const page = Number(payload.page ?? 0) || undefined;
+          if (payload.down) noteCandidate({ signal: "hid", usage, page, source: "usage" });
           if (unified) {
             if (payload.down) {
               unified.hits += 1;
-              noteUnifiedSignal(unified, usage, "usage");
+              noteUnifiedSignal(unified, usage, "usage", page);
               unified.voiceHeld = true;
               if (unifiedTimer !== null) {
                 window.clearTimeout(unifiedTimer);
@@ -458,7 +487,7 @@ export function mountDevices(host: HTMLElement): () => void {
               }
               unified.downAt = Date.now();
               unified.framesAtDown = unified.frames;
-              logPressLine(unified, L(`监测到遥控器键按下（usage 0x${usage.toString(16).toUpperCase()}）`, `Remote key down (usage 0x${usage.toString(16).toUpperCase()})`));
+              logPressLine(unified, L(`监测到遥控器键按下（page ${page === undefined ? "?" : "0x" + page.toString(16).toUpperCase()} · usage 0x${usage.toString(16).toUpperCase()}）`, `Remote key down (page ${page === undefined ? "?" : "0x" + page.toString(16).toUpperCase()} · usage 0x${usage.toString(16).toUpperCase()})`));
             } else if (unified.usage === usage) {
               unified.voiceHeld = false;
               unified.upAt = Date.now();
@@ -473,7 +502,7 @@ export function mountDevices(host: HTMLElement): () => void {
             return;
           }
           if (!payload.down) return;
-          scheduleFinish(() => markRecorded(hotspot, "hid", usage, "usage"), "usage");
+          scheduleFinish(() => markRecorded(hotspot, "hid", usage, "usage", page), "usage");
           return;
         }
         if (payload.kind === "hid-index") {
@@ -1026,6 +1055,8 @@ export function mountDevices(host: HTMLElement): () => void {
   // ── 统一录制：短按 = 普通键；按住说话 = 语音键 ───────────────────────
   interface UnifiedCapture {
     usage?: number;
+    /** 报告描述符/直读解析得到的 Usage Page；系统翻译的 VK 没有这个信息。 */
+    page?: number;
     /** 这个信号是怎么来的：滤镜上报的 usage / Windows 翻译的 VK / HID 直读槽位。 */
     source?: "usage" | "vk" | "index";
     downAt?: number;
@@ -1252,6 +1283,8 @@ export function mountDevices(host: HTMLElement): () => void {
           target.signal = "hid";
           target.usage = usage;
           target.key = `hid-${usage.toString(16).padStart(4, "0")}`;
+          if (capture.source === "usage" && capture.page !== undefined) target.usage_page = capture.page;
+          else delete target.usage_page;
         }
         // 等待保存完成，确保 role/key 的重命名先于结束录制落盘。
         await persist();
@@ -1275,7 +1308,7 @@ export function mountDevices(host: HTMLElement): () => void {
 
     if (capture.usage !== undefined) {
       recordCandidates = [];
-      markRecorded(hotspot, "hid", capture.usage, capture.source ?? "usage");
+      markRecorded(hotspot, "hid", capture.usage, capture.source ?? "usage", capture.page);
       window.clearTimeout(guard);
       await stopSignalRecording();
       renderCanvas();
@@ -1286,7 +1319,7 @@ export function mountDevices(host: HTMLElement): () => void {
     const chosen = pickBestCandidate(recordCandidates);
     recordCandidates = [];
     if (chosen) {
-      markRecorded(hotspot, chosen.signal, chosen.usage, chosen.source);
+      markRecorded(hotspot, chosen.signal, chosen.usage, chosen.source, chosen.page);
       window.clearTimeout(guard);
       await stopSignalRecording();
       renderCanvas();

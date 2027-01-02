@@ -55,6 +55,7 @@ jobs:
           releaseName: "VOXLINE v__VERSION__"
           releaseBody: |
             **English**
+            - Signal recording now auto-discovers all standard HID keyboard/keypad, Consumer Control, System Control and Telephony top-level collections directly from the HID descriptors and reports during recording. It reads the actual Usage Page, Usage ID and press/release edges through HidP and saves the detected usage page with the hotspot. No remote model, VID/PID, Bluetooth address or preset is needed to recognize the signal; the previous dispatch reader is restored afterward.
             - Update checking now lives in Rust and runs automatically once after every app startup (about 1.2 seconds after launch). The updates card still lets you manually recheck, download, verify and install; manual updates share the same Rust state.
             - Fixes the regression where the main window could not be dragged by its titlebar: removes the over-eager left-button polling introduced in 0.2.12. The recording overlay remains mouse click-through.
             - Forces the NSIS language chooser to appear even when Windows has a remembered installer language from an earlier version. The custom installer-options page title and text now follow the selected language. The language explicitly selected in the installer becomes the app UI language after installation, even if an older in-app selection was saved.
@@ -73,6 +74,7 @@ jobs:
             - Keeps downloadable remote presets, `?` import help and signed in-app updates from GitHub Releases.
 
             **中文**
+            - 信号录制改为通用自动发现：录制时直接按 HID 描述符枚举所有标准键盘/小键盘、Consumer Control、System Control、Telephony 顶层集合，经 HidP 读取真实报告中的 Usage Page、Usage ID 和按下/松开边沿，并随热点保存识别到的 usage page。识别信号不依赖遥控器型号、VID/PID、蓝牙地址或预设；结束后恢复原先的分发读者。
             - 版本检查迁移到 Rust 侧，并在每次启动后自动执行一次（启动约 1.2 秒后）；更新卡片仍可手动重新检查、下载、校验并安装，所有状态由 Rust 统一提供。
             - 修复按住标题栏无法拖动主窗口的回归：移除 0.2.12 中加入的过早左键状态检查；录音浮层仍保持鼠标穿透。
             - 即使注册表保存了以前安装器使用的语言，也会重新显示 NSIS 中英文语言选择；自定义安装选项页的标题和文字会跟随所选语言；安装器中选择的语言会作为安装后的默认界面语言，覆盖之前保存的旧语言选择。

@@ -2796,6 +2796,7 @@ mod signal_mapping_tests {
             assert!(!is_system_record_vk(vk), "0x{vk:02x} should not be observed");
         }
     }
+
 }
 
 /// 选择器里可以选的 HID 设备（经典蓝牙键盘类遥控器不在 BLE 配对列表里）。
@@ -3753,6 +3754,9 @@ pub(crate) fn kd_start_raw_signal_watch(
     address: Option<String>,
 ) -> Result<(), String> {
     crate::voice_hid::start_watch(app, address);
+    // Raw Input 之外，同时从所有标准 HID usage 集合直读。录制信号类型由描述符
+    // 和实际报告决定（usage page / usage / 边沿），不依赖遥控器型号或已存配置。
+    crate::hid_collection::start_recording();
     crate::voice::set_signal_capture(true);
     crate::key_dispatch::set_recording(true);
     crate::key_shield::set_recording(true);
@@ -3762,6 +3766,7 @@ pub(crate) fn kd_start_raw_signal_watch(
 #[tauri::command]
 pub(crate) fn kd_stop_raw_signal_watch() -> Result<(), String> {
     crate::voice_hid::stop_watch();
+    crate::hid_collection::stop_recording();
     crate::voice::set_signal_capture(false);
     crate::key_dispatch::set_recording(false);
     crate::key_shield::set_recording(false);

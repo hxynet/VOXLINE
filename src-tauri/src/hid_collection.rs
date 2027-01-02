@@ -54,6 +54,19 @@ static OPEN_INSTANCES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static LAST_REPORT_MS: AtomicU64 = AtomicU64::new(0);
 /// 当前绑定的设备（vid, pid）：判断连接状态时要查它的蓝牙链路。
 static BOUND_DEVICE: Mutex<Option<(String, String)>> = Mutex::new(None);
+/// 当前读者真正绑定的目标；信号录制期间临时换目标后据此恢复。
+static ACTIVE_TARGET: Mutex<Option<HidTarget>> = Mutex::new(None);
+/// `None` = 不在临时录制；`Some(previous)` = 录制结束后要恢复的旧读者。
+static RECORDING_PREVIOUS: Mutex<Option<Option<HidTarget>>> = Mutex::new(None);
+
+#[derive(Clone, PartialEq, Eq)]
+struct HidTarget {
+    address: String,
+    vid: String,
+    pid: String,
+    /// 通用录制：不绑定任何型号，枚举所有标准 HID usage 集合。
+    all: bool,
+}
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -90,10 +103,52 @@ pub fn stop() {
     GENERATION.fetch_add(1, Ordering::SeqCst);
     RUNNING.store(false, Ordering::SeqCst);
     CONNECTED.store(false, Ordering::SeqCst);
+    if let Ok(mut active) = ACTIVE_TARGET.lock() {
+        *active = None;
+    }
     if let Ok(mut handles) = OPEN_HANDLES.lock() {
         for handle in handles.drain(..) {
             unsafe { CancelIoEx(handle as *mut core::ffi::c_void, std::ptr::null()) };
         }
+    }
+}
+
+/// 录制信号时临时进入通用发现模式：枚举所有标准 HID usage 集合，由实际报告
+/// 判断 usage page / usage / 边沿。录制期间动作分发已静音；结束后恢复原读者。
+pub fn start_recording() {
+    let already_active = ACTIVE_TARGET
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|target| target.all))
+        .unwrap_or(false);
+    if already_active {
+        return;
+    }
+    let previous = ACTIVE_TARGET.lock().ok().and_then(|guard| guard.clone());
+    if let Ok(mut session) = RECORDING_PREVIOUS.lock() {
+        // 切换录制热点时保留最初的目标，不能拿临时读者当“原读者”。
+        if session.is_none() {
+            *session = Some(previous);
+        }
+    }
+    crate::voice_diagnostics::voice_trace!(
+        "hid_recording_discovery",
+        json!({ "mode": "all_standard_usage_collections" })
+    );
+    start_internal(String::new(), String::new(), String::new(), true);
+}
+
+/// 恢复开始录制前的 HID 直读目标。没有录制过时什么也不做。
+pub fn stop_recording() {
+    let previous = RECORDING_PREVIOUS
+        .lock()
+        .ok()
+        .and_then(|mut session| session.take());
+    let Some(previous) = previous else { return };
+    match previous {
+        Some(target) if target.all => start_internal(String::new(), String::new(), String::new(), true),
+        Some(target) => start_internal(target.address, target.vid, target.pid, false),
+        None => stop(),
     }
 }
 
@@ -471,17 +526,29 @@ pub fn request_connect(address: &str) -> Result<String, String> {
 
 /// 打开这只设备的所有集合，每个集合一个读线程。
 pub fn start(address: String, vid: String, pid: String) {
+    start_internal(address, vid, pid, false);
+}
+
+fn start_internal(address: String, vid: String, pid: String, recording_all: bool) {
     stop();
     crate::voice_diagnostics::voice_trace!(
         "hid_collection_start",
-        json!({ "address": address.clone(), "vid": vid.clone(), "pid": pid.clone() })
+        json!({ "address": address.clone(), "vid": vid.clone(), "pid": pid.clone(), "all": recording_all })
     );
     // 有 VID/PID 就能按设备打开，不要求蓝牙地址（经典 HID 没有地址）。
-    if address.is_empty() && (vid.is_empty() || pid.is_empty()) {
+    if !recording_all && address.is_empty() && (vid.is_empty() || pid.is_empty()) {
         return;
     }
     if let Ok(mut bound) = BOUND_DEVICE.lock() {
-        *bound = Some((vid.clone(), pid.clone()));
+        *bound = (!recording_all).then(|| (vid.clone(), pid.clone()));
+    }
+    if let Ok(mut active) = ACTIVE_TARGET.lock() {
+        *active = Some(HidTarget {
+            address: address.to_ascii_lowercase(),
+            vid: vid.clone(),
+            pid: pid.clone(),
+            all: recording_all,
+        });
     }
     RUNNING.store(true, Ordering::SeqCst);
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
@@ -505,36 +572,38 @@ pub fn start(address: String, vid: String, pid: String) {
             let watch_vid = vid.clone();
             let watch_pid = pid.clone();
             let watch_gen = generation;
-            std::thread::Builder::new()
-                .name("voxline-hid-watchdog".into())
-                .spawn(move || {
-                    while RUNNING.load(Ordering::SeqCst)
-                        && GENERATION.load(Ordering::SeqCst) == watch_gen
-                    {
-                        std::thread::sleep(Duration::from_millis(1000));
-                        // 只看我们自己握着的实例还在不在。
-                        // instances() 会多出 BTHENUM 蓝牙父节点等，不能按数量比，
-                        // 否则每秒都会误判「变了」，界面就会在已连接/未连接之间狂跳。
-                        let present =
-                            crate::hid_collection::instances(&watch_vid, &watch_pid);
-                        let opened = OPEN_INSTANCES
-                            .lock()
-                            .map(|guard| guard.clone())
-                            .unwrap_or_default();
-                        if opened.is_empty() {
-                            continue;
+            if !recording_all {
+                std::thread::Builder::new()
+                    .name("voxline-hid-watchdog".into())
+                    .spawn(move || {
+                        while RUNNING.load(Ordering::SeqCst)
+                            && GENERATION.load(Ordering::SeqCst) == watch_gen
+                        {
+                            std::thread::sleep(Duration::from_millis(1000));
+                            // 只看我们自己握着的实例还在不在。
+                            // instances() 会多出 BTHENUM 蓝牙父节点等，不能按数量比，
+                            // 否则每秒都会误判「变了」，界面就会在已连接/未连接之间狂跳。
+                            let present =
+                                crate::hid_collection::instances(&watch_vid, &watch_pid);
+                            let opened = OPEN_INSTANCES
+                                .lock()
+                                .map(|guard| guard.clone())
+                                .unwrap_or_default();
+                            if opened.is_empty() {
+                                continue;
+                            }
+                            let stale = opened.iter().any(|keep| {
+                                !present
+                                    .iter()
+                                    .any(|item| item.eq_ignore_ascii_case(keep))
+                            });
+                            if stale {
+                                cancel_open_handles();
+                            }
                         }
-                        let stale = opened.iter().any(|keep| {
-                            !present
-                                .iter()
-                                .any(|item| item.eq_ignore_ascii_case(keep))
-                        });
-                        if stale {
-                            cancel_open_handles();
-                        }
-                    }
-                })
-                .ok();
+                    })
+                    .ok();
+            }
             while RUNNING.load(Ordering::SeqCst) && GENERATION.load(Ordering::SeqCst) == generation {
                 if quick_failures >= 3 {
                     // 连续多次「一打开就掉线」说明设备还没稳住：这时候立刻重开会把它按在
@@ -562,7 +631,12 @@ pub fn start(address: String, vid: String, pid: String) {
                     }
                 }
                 let opened_at = Instant::now();
-                match open_collections(&address, &vid, &pid) {
+                let opened_result = if recording_all {
+                    open_recording_collections()
+                } else {
+                    open_collections(&address, &vid, &pid)
+                };
+                match opened_result {
                     Ok(collections) => {
                         waiting_logged = false;
                         missing_since = None;
@@ -1147,6 +1221,27 @@ fn emit_index(index: u8, down: bool) {
 
 /// 枚举 HID 接口，打开属于这只遥控器的所有集合。
 fn open_collections(address: &str, vid: &str, pid: &str) -> Result<Vec<Collection>, String> {
+    enumerate_collections(address, vid, pid, false)
+}
+
+/// 通用录制：不依赖型号或地址，打开所有键盘/Consumer/系统控制/电话顶层集合。
+fn open_recording_collections() -> Result<Vec<Collection>, String> {
+    enumerate_collections("", "", "", true)
+}
+
+fn is_recording_collection(page: u16, usage: u16) -> bool {
+    matches!(
+        (page, usage),
+        (0x01, 0x06 | 0x07 | 0x80) | (0x0c, 0x01) | (0x0b, _)
+    )
+}
+
+fn enumerate_collections(
+    address: &str,
+    vid: &str,
+    pid: &str,
+    recording_all: bool,
+) -> Result<Vec<Collection>, String> {
     let mut opened: Vec<Collection> = Vec::new();
     let mut candidates: Vec<String> = Vec::new();
     let mut seen_total = 0usize;
@@ -1243,7 +1338,7 @@ fn open_collections(address: &str, vid: &str, pid: &str) -> Result<Vec<Collectio
             seen_total += 1;
             // 经典蓝牙把 VID 写成 vid&000205ac（补了前四位），只能比后四位；
             // 同一只遥控器的各个集合不一定都带地址，所以地址只作补充。
-            let by_ids = ids_match(&lower, vid, pid);
+            let by_ids = !vid.is_empty() && !pid.is_empty() && ids_match(&lower, vid, pid);
             let by_address = !wanted_address.is_empty() && lower.contains(&wanted_address);
             // 和目标设备沾边的接口都记下来（没匹配上的也记），否则匹配规则写错时无从发现。
             let related_hit = by_ids
@@ -1255,7 +1350,7 @@ fn open_collections(address: &str, vid: &str, pid: &str) -> Result<Vec<Collectio
                 "path": path,
                 "matched": by_ids || by_address,
             });
-            if !by_ids && !by_address {
+            if !recording_all && !by_ids && !by_address {
                 if related_hit {
                     related.push(entry);
                 }
@@ -1293,6 +1388,11 @@ fn open_collections(address: &str, vid: &str, pid: &str) -> Result<Vec<Collectio
                 entry["report_len"] = json!(len);
                 HidD_FreePreparsedData(preparsed);
                 related.push(entry);
+                continue;
+            }
+            if recording_all && !is_recording_collection(caps.UsagePage, caps.Usage) {
+                // 录制只接受标准输入 usage 集合；鼠标、厂商私有模拟量等不进入候选。
+                HidD_FreePreparsedData(preparsed);
                 continue;
             }
             let (groups, fields, describe) = input_fields(preparsed, &caps);
@@ -2242,6 +2342,17 @@ fn ancestors(info: isize, devinst: u32, depth: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recording_discovery_accepts_standard_input_pages_not_vendor_or_mouse() {
+        assert!(is_recording_collection(0x01, 0x06)); // Keyboard
+        assert!(is_recording_collection(0x01, 0x07)); // Keypad
+        assert!(is_recording_collection(0x01, 0x80)); // System Control
+        assert!(is_recording_collection(0x0c, 0x01)); // Consumer Control
+        assert!(is_recording_collection(0x0b, 0x05)); // Telephony
+        assert!(!is_recording_collection(0x01, 0x02)); // Mouse
+        assert!(!is_recording_collection(0xff01, 0x01)); // Vendor-defined
+    }
 
     /// 经典蓝牙把 VID 补成八位（vid&000205ac），旧代码按四位的 `vid&05ac` 匹配，
     /// 所以直读永远找不到集合。
